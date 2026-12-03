@@ -29,4 +29,4 @@ Mã nguồn luôn tự lấy bản mới nhất từ GitHub, **không cần ché
 ## Lưu ý
 - Video làm xong nên **tải về ngay**. Sau khi phiên kết thúc, video vẫn còn trong mục **Output** của lần chạy đó (trang notebook → tab Output → `data/jobs/<mã>/result.mp4`), nhưng phiên mới bắt đầu với lịch sử trống.
 - Xem nhật ký khi cần gỡ lỗi: View Active Events → bấm vào phiên đang chạy → **Logs**.
-- Hết 30 giờ GPU/tuần: chuyển sang Colab, hoặc đợi Kaggle reset (thứ Bảy hằng tuần).
+- Hết 30 giờ GPU/tuần: chuyển sang Colab, hoặc đợi Kaggle cấp lại giờ tuần mới (ngày cấp lại ghi ở trang Settings → Quota của Kaggle).
