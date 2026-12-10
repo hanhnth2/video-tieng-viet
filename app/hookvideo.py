@@ -38,3 +38,35 @@ def burn(src: Path, out: Path, text: str, preset="yellow_box", font="bevietnam",
          "-c:a", "copy", out])
     png.unlink(missing_ok=True)
     return out
+
+
+class HookOverlay:
+    """Câu hook vẽ trực tiếp lên những giây đầu khi xuất video (theo tab Câu hook trong Cài đặt)."""
+
+    def __init__(self, opts, W, H):
+        import numpy as np
+        st = textstyle.resolve_style(opts.hook_preset or "yellow_box", opts.hook_text_color, opts.hook_bg_color, "", -1,
+                                     opts.hook_bg_mode)
+        size = max(20, int(W * min(0.14, max(0.03, opts.hook_size))))
+        fnt, sz, lines = textstyle.fit_text(opts.hook_text.strip(), opts.hook_font, size, W * 0.9, 4, st)
+        arr = np.array(textstyle.render_text(lines, fnt, sz, st))
+        self.bgr = arr[..., [2, 1, 0]].astype(np.float32)
+        self.a = arr[..., 3:4].astype(np.float32) / 255.0
+        h, w = self.a.shape[:2]
+        yr = POSITIONS.get(opts.hook_position, POSITIONS["center"])[1]
+        self.x, self.y = (W - w) // 2, max(0, min(H - h, int(H * yr - h / 2)))
+        self.sec = max(1.0, min(15.0, float(opts.hook_seconds)))
+
+    def draw(self, frame, t):
+        from .signature import _blend
+        if t >= self.sec:
+            return
+        k = min(1.0, t / 0.25, (self.sec - t) / 0.35)
+        if k > 0.01:
+            _blend(frame, self.bgr, self.a * k, self.x, self.y)
+
+
+def build_overlay(opts, W, H):
+    if not getattr(opts, "hook_enabled", False) or not opts.hook_text.strip():
+        return None
+    return HookOverlay(opts, W, H)

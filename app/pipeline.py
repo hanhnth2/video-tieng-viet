@@ -240,9 +240,11 @@ def render_output(job, info, opts, src, dub_wav, end_t, work, log):
     out = job.dir / "result.mp4"
     tmp_out = job.dir / "result.tmp.mp4"
     stage = work / "stage.mp4" if opts.burn_subs else tmp_out
-    sig = signature.build(opts, info["W"], info["H"])
-    if sig:
-        job.log(f"  chèn chữ ký: {opts.wm_text} ({signature.EFFECTS[sig.effect]})")
+    from . import captions, overlays
+    tr_ = job.data.get("transcript") or []
+    sc_ = job.data.get("screen_texts") or []
+    niche = captions.detect_niche(" ".join([t.get("vi", "") for t in tr_ + sc_]), " ".join([t.get("zh", "") for t in tr_ + sc_]), "")
+    sig = overlays.build(opts, info["W"], info["H"], niche, job.log)
     if info["tracks"] or info["regions"] or sig or info.get("scale", 1.0) != 1.0:
         onscreen.render(src, dub_wav, info, opts, stage, log=log, signature=sig)
     else:
@@ -300,7 +302,12 @@ def rerender(job, decision: dict):
         st = pickle.load(f)
     info = st["info"]
     cand = [info["tracks"][i] for i in st["cand"]]
-    opts = JobOptions.from_dict(job.data.get("options") or {})
+    od = dict(job.data.get("options") or {})
+    ov = decision.get("overlay")
+    if isinstance(ov, dict):   # chữ ký / logo / câu hook theo phần Cài đặt hiện tại
+        od.update({k: v for k, v in ov.items() if k.startswith(("wm_", "logo", "hook_"))})
+        job.update(options=od)
+    opts = JobOptions.from_dict(od)
     sel = {int(x) for x in decision.get("selected", [])}
     edits = {int(k): str(v).strip() for k, v in (decision.get("edits") or {}).items() if str(v).strip()}
     styles = {int(k): v for k, v in (decision.get("styles") or {}).items() if isinstance(v, dict)}

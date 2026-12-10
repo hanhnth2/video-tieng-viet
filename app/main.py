@@ -138,6 +138,33 @@ def music_preview(id: str):
     return FileResponse(p, media_type="audio/mpeg" if p.suffix == ".mp3" else None)
 
 
+@app.get("/api/logos")
+def logo_list():
+    from . import logo
+    return logo.list_logos()
+
+
+@app.get("/api/logos/{name}")
+def logo_file(name: str):
+    from . import logo
+    p = logo.CUSTOM / Path(name).name
+    if not p.is_file():
+        raise HTTPException(404)
+    return FileResponse(p, media_type="image/png")
+
+
+@app.post("/api/logos")
+async def logo_upload(file: UploadFile = File(...), cut_white: str = Form("1")):
+    from . import logo
+    data = await file.read()
+    if len(data) > 15_000_000:
+        raise HTTPException(400, "Ảnh logo quá lớn (tối đa 15MB)")
+    try:
+        return {"id": logo.save_custom(file.filename or "logo.png", data, cut_white == "1")}
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
 @app.post("/api/music")
 async def music_upload(file: UploadFile = File(...), confirm: str = Form("")):
     if confirm != "1":
@@ -167,7 +194,8 @@ async def rerender_job(jid: str, request: Request):
     body = await request.json()
     if not manager.rerender(jid, {"selected": body.get("selected", []), "edits": body.get("edits", {}),
                                   "styles": body.get("styles", {}),
-                                  "erase_only": body.get("erase_only", []), "added": body.get("added", [])}):
+                                  "erase_only": body.get("erase_only", []), "added": body.get("added", []),
+                                  "overlay": body.get("overlay")}):
         raise HTTPException(400, "Video này chưa xuất xong hoặc được làm bằng phiên bản cũ (không chỉnh lại được). Hãy chuyển đổi lại.")
     return {"ok": True}
 

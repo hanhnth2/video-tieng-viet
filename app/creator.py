@@ -394,7 +394,9 @@ def create_video(job, spec: dict, media_dir: Path, src_job_dir: Path | None = No
          "-ar", "48000", "-ac", "2", audio])
     # chữ ký + xuất bản cuối (dùng lại bộ vẽ chữ ký có hiệu ứng)
     out = job.dir / "result.mp4"
-    sig = signature.build(opts, W, H)
+    from . import overlays
+    sig = overlays.build(opts, W, H, spec.get("niche", "") or captions.detect_niche(
+        " ".join(str(x.get("voice", "")) for x in scenes), "", ""), job.log)
     if sig:
         from . import onscreen
         from .utils import probe_video

@@ -59,6 +59,7 @@ class Signature:
         self.a = arr[..., 3:4].astype(np.float32) / 255.0
         self.h, self.w = self.a.shape[:2]
         self.m = int(min(W, H) * 0.035)
+        self.dy = 0   # dịch lên/xuống khi trùng góc với logo
 
     # vị trí góc trên-trái của chữ ký cho mỗi điểm neo
     def _anchor(self, pos, w=None, h=None):
@@ -68,7 +69,7 @@ class Signature:
         if pos == "center":
             return x["center"], y["center"]
         v, hz = pos.split("-")
-        return x[hz], y[v]
+        return x[hz], y[v] + (self.dy if pos == self.pos else 0)
 
     def draw(self, frame, t):
         bgr, a, w, h = self.bgr, self.a, self.w, self.h

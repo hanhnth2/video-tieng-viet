@@ -92,6 +92,23 @@ class JobOptions:
     wm_size: float = 0.045           # cỡ chữ theo cạnh ngắn của video
     wm_opacity: float = 0.85
     wm_effect: str = "static"        # xem signature.EFFECTS
+    # ---- Logo góc video ----
+    logo_enabled: bool = False
+    logo: str = "auto"               # auto | thao-moc-duong-sinh | cung-tap-yoga-tron | cung-tap-yoga | custom:<file>
+    logo_pos: str = "bottom-right"
+    logo_size: float = 0.18          # theo cạnh ngắn của video
+    logo_opacity: float = 0.95
+    # ---- Câu hook (in lên những giây đầu) ----
+    hook_enabled: bool = False
+    hook_text: str = ""
+    hook_preset: str = "yellow_box"
+    hook_font: str = "bevietnam"
+    hook_bg_mode: str = "preset"     # preset | none | color
+    hook_bg_color: str = ""
+    hook_text_color: str = ""
+    hook_size: float = 0.075         # theo chiều rộng video
+    hook_position: str = "center"    # top | center | lower
+    hook_seconds: float = 3.0
     wm_position: str = "bottom-right"
     # ---- Chất lượng xuất ----
     quality: str = "high"            # max | high | fast

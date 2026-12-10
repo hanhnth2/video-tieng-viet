@@ -156,6 +156,12 @@ video{width:100%;border-radius:10px;background:#000;max-height:560px;display:blo
 #wmBox.off{opacity:.45}
 .wmwrap{display:flex;gap:16px;margin-top:12px;align-items:flex-start}
 @media(max-width:560px){.wmwrap{flex-direction:column;align-items:center}}
+.lgtiles{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.lgtile{display:block;width:110px;border:2px solid var(--line);border-radius:10px;padding:6px;background:var(--panel);cursor:pointer;font-size:11.5px;text-align:center;font-weight:500}
+.lgtile[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.lgtile .th{height:64px;display:grid;place-items:center;border-radius:6px;background:repeating-conic-gradient(#e6e6e6 0 25%,#fff 0 50%) 0 0/12px 12px;margin-bottom:4px;font-size:22px}
+.lgtile img{height:58px;width:auto;max-width:none}
+#lgImg,#hkImg{position:absolute;display:none}
 .phone{position:relative;flex:none;width:162px;height:288px;border-radius:14px;overflow:hidden;background:linear-gradient(160deg,#6b8f71,#c9a46b 55%,#7a6aa8);border:3px solid var(--line)}
 #sgX,#sgY{position:absolute;inset:0}
 #sgImg{position:absolute;display:block}
@@ -236,7 +242,8 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:4px 16px 28px
           <button data-tab="voice" aria-pressed="true">🎙 Giọng đọc</button>
           <button data-tab="text" aria-pressed="false">🔤 Chữ trên hình</button>
           <button data-tab="music" aria-pressed="false">🎵 Nhạc nền</button>
-          <button data-tab="sig" aria-pressed="false">✍ Chữ ký</button>
+          <button data-tab="hook" aria-pressed="false">🪝 Câu hook</button>
+          <button data-tab="sig" aria-pressed="false">✍ Chữ ký & Logo</button>
           <button data-tab="qual" aria-pressed="false">✨ Chất lượng</button>
         </div>
       <div class="tabpane" data-pane="voice">
@@ -330,7 +337,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:4px 16px 28px
     <label class="switch" style="font-weight:600"><input type="checkbox" id="wm_enabled"> Chèn chữ ký / tên của bạn lên video (khẳng định bản quyền)</label>
     <div id="wmBox" class="off">
       <div class="wmwrap">
-        <div class="phone" id="sgPhone"><div id="sgX"><div id="sgY"><img id="sgImg" alt=""></div></div></div>
+        <div class="phone" id="sgPhone"><img id="lgImg" alt=""><div id="sgX"><div id="sgY"><img id="sgImg" alt=""></div></div></div>
         <div style="flex:1;min-width:0">
           <div class="opt"><label>Tên / chữ ký</label><input type="text" id="wm_text" maxlength="60" placeholder="@Ngô Thị Hồng Hạnh"></div>
           <div class="opts" style="margin-top:10px">
@@ -346,7 +353,47 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:4px 16px 28px
       </div>
       <div class="note">Chữ ký hiện suốt video. Hiệu ứng <b>Trôi nảy</b> và <b>Đổi góc</b> giúp người khác khó cắt bỏ hoặc che tên của bạn khi đăng lại.</div>
     </div>
+    <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px">
+      <label class="switch" style="font-weight:600"><input type="checkbox" id="logo_enabled"> 🏷 Chèn logo ở góc video</label>
+      <div id="lgBox" class="off">
+        <div class="lgtiles" id="lgTiles"></div>
+        <div class="row" style="margin-top:6px;gap:8px;align-items:center">
+          <label class="btn small" for="lgFile" style="cursor:pointer">＋ Tải logo của bạn</label>
+          <input type="file" id="lgFile" accept="image/png,image/jpeg,image/webp" hidden>
+          <label class="switch" style="font-size:12.5px"><input type="checkbox" id="lgCut" checked> Bỏ nền trắng của logo</label></div>
+        <div class="opts" style="margin-top:10px">
+          <div class="opt"><label>Vị trí logo</label><select id="logo_pos">
+            <option value="bottom-right">Góc dưới phải</option><option value="top-right">Góc trên phải</option>
+            <option value="bottom-left">Góc dưới trái</option><option value="top-left">Góc trên trái</option></select></div>
+          <div class="opt"><label>Cỡ logo: <b id="lgsv">18%</b></label><input type="range" id="logo_size" min="0.08" max="0.35" step="0.01" value="0.18"></div>
+          <div class="opt"><label>Độ rõ: <b id="lgov">95%</b></label><input type="range" id="logo_opacity" min="0.3" max="1" step="0.05" value="0.95"></div>
+        </div>
+        <div class="note">Logo hiện suốt video. <b>Tự động</b>: video dưỡng sinh, trà, món ăn → Thảo Mộc Dưỡng Sinh; video tập luyện → Cùng Tập Yoga. Logo trùng góc với chữ ký thì chữ ký tự nằm sát trên logo.</div>
+      </div>
+    </div>
   
+      </div>
+      <div class="tabpane" data-pane="hook">
+    <label class="switch" style="font-weight:600"><input type="checkbox" id="hook_enabled"> In câu hook lên những giây đầu của video</label>
+    <div id="hkBox" class="off">
+      <div class="wmwrap">
+        <div class="phone" id="hkPhone"><img id="hkImg" alt=""></div>
+        <div style="flex:1;min-width:0">
+          <div class="opt"><label>Câu hook</label><textarea id="hook_text" rows="2" maxlength="120" style="width:100%" placeholder="Ví dụ: 3 động tác giúp ngủ ngon hơn mỗi tối"></textarea></div>
+          <div class="opts" style="margin-top:10px">
+            <div class="opt"><label>Kiểu chữ</label><select id="hook_preset"></select></div>
+            <div class="opt"><label>Phông chữ</label><select id="hook_font"></select></div>
+            <div class="opt"><label>Nền</label><select id="hook_bg_mode"><option value="preset">Theo kiểu chữ</option><option value="none">Không nền</option><option value="color">Màu nền ▸</option></select></div>
+            <div class="opt colorpick"><label>Màu nền</label><input type="color" id="hook_bg_color" value="#F4C710"></div>
+            <div class="opt colorpick"><label class="switch"><input type="checkbox" id="hook_tc_on"> Màu chữ</label><input type="color" id="hook_text_color" value="#FFFFFF"></div>
+            <div class="opt"><label>Vị trí</label><select id="hook_position"><option value="top">Phía trên</option><option value="center" selected>Giữa màn hình</option><option value="lower">Phía dưới</option></select></div>
+            <div class="opt"><label>Cỡ chữ: <b id="hksv">100%</b></label><input type="range" id="hook_size" min="0.04" max="0.12" step="0.005" value="0.075"></div>
+            <div class="opt"><label>Hiện trong: <b id="hksec">3</b> giây đầu</label><input type="range" id="hook_seconds" min="1" max="10" step="0.5" value="3"></div>
+          </div>
+        </div>
+      </div>
+      <div class="note">Câu hook in thẳng vào video khi bấm <b>Bắt đầu chuyển đổi</b> (và khi xuất lại). Chưa có ý tưởng? Sau khi xuất, bấm <b>✨ Viết nội dung đăng</b> để AI gợi ý câu hook, rồi chép vào đây.</div>
+    </div>
       </div>
       <div class="tabpane" data-pane="qual">
 
@@ -434,7 +481,7 @@ function collectOptions() {
   ["speed","bg_volume","font_scale","sample_fps","min_ocr_conf","max_speedup"].forEach(k => o[k] = parseFloat($("#"+k).value));
   ["replace_text","remove_logo","trim_outro","burn_subs"].forEach(k => o[k] = $("#"+k).checked);
   ["cover_mode","translator","manual_regions"].forEach(k => o[k] = $("#"+k).value);
-  Object.assign(o, wmParams());
+  Object.assign(o, wmParams(), logoParams(), hookParams());
   o.text_scope = textScope; o.review_text = $("#review_text").checked;
   o.quality = quality; o.upscale = $("#upscale").checked; o.loudnorm = $("#loudnorm").checked;
   o.music = selMusic; o.music_volume = parseFloat($("#music_volume").value); o.music_duck = $("#music_duck").checked;
@@ -587,7 +634,99 @@ function wmPreview() {
   else if (e === "hop") img.style.animation = "sgHop 20s linear infinite";
   else { place(pos); if (e === "breathe") img.style.animation = "sgBreathe 3s ease-in-out infinite";
     if (e === "blink") img.style.animation = "sgBlink 8s linear infinite"; if (e === "pop") img.style.animation = "sgPop 12s ease-out infinite"; }
+  // logo cùng góc -> chữ ký nằm sát trên / dưới logo (giống video xuất ra)
+  img.style.marginTop = "";
+  const lp = $("#logo_enabled") ? logoParams() : null;
+  if (lp && lp.logo_enabled && lp.logo_pos === pos && !["marquee","bounce","hop"].includes(e)) {
+    const lh = 162 * lp.logo_size + 3;
+    img.style.marginTop = (pos.startsWith("bottom") ? -lh : lh) + "px";
+  }
 }
+
+// ---------------- 🏷 Logo góc video + 🪝 Câu hook
+let LOGOS = [], selLogo = "auto";
+function logoParams() {
+  return {logo_enabled: $("#logo_enabled").checked, logo: selLogo, logo_pos: $("#logo_pos").value,
+          logo_size: parseFloat($("#logo_size").value), logo_opacity: parseFloat($("#logo_opacity").value)};
+}
+function renderLogos() {
+  $("#lgTiles").innerHTML = LOGOS.map(l => `<button class="lgtile" data-lg="${esc(l.id)}" aria-pressed="${l.id === selLogo}">
+    <div class="th">${l.url ? `<img src="${esc(l.url)}" alt="">` : "✨"}</div>${esc(l.name)}</button>`).join("");
+}
+function logoPreview() {
+  const o = logoParams();
+  try { localStorage.setItem("logo", JSON.stringify(o)); } catch {}
+  $("#lgBox").classList.toggle("off", !o.logo_enabled);
+  $("#lgsv").textContent = Math.round(o.logo_size * 100) + "%"; $("#lgov").textContent = Math.round(o.logo_opacity * 100) + "%";
+  const img = $("#lgImg"), it = LOGOS.find(l => l.id === selLogo);
+  const url = it && it.url ? it.url : "/logos/thao-moc-duong-sinh.png";
+  if (!o.logo_enabled) { img.style.display = "none"; wmPreview(); return; }
+  img.src = url; img.style.display = "block"; img.style.opacity = o.logo_opacity;
+  img.style.width = (162 * o.logo_size) + "px";
+  const [v, h] = o.logo_pos.split("-"), m = "6px";
+  img.style.left = h === "left" ? m : ""; img.style.right = h === "right" ? m : "";
+  img.style.top = v === "top" ? m : ""; img.style.bottom = v === "bottom" ? m : "";
+  wmPreview();
+}
+async function logoInit() {
+  try { LOGOS = await api("/api/logos"); } catch { LOGOS = []; }
+  try { const s = JSON.parse(localStorage.getItem("logo") || "{}");
+    if (s.logo) selLogo = s.logo; $("#logo_enabled").checked = !!s.logo_enabled;
+    ["logo_pos","logo_size","logo_opacity"].forEach(k => { if (s[k] != null) $("#"+k).value = s[k]; }); } catch {}
+  if (!LOGOS.some(l => l.id === selLogo)) selLogo = "auto";
+  renderLogos(); logoPreview();
+  ["logo_enabled","logo_pos","logo_size","logo_opacity"].forEach(k => { $("#"+k).addEventListener("input", logoPreview); $("#"+k).addEventListener("change", logoPreview); });
+  $("#lgTiles").onclick = e => { const b = e.target.closest("[data-lg]"); if (!b) return; selLogo = b.dataset.lg; $("#logo_enabled").checked = true; renderLogos(); logoPreview(); };
+  $("#lgFile").onchange = async () => {
+    const f = $("#lgFile").files[0]; if (!f) return;
+    const fd = new FormData(); fd.append("file", f); fd.append("cut_white", $("#lgCut").checked ? "1" : "0");
+    try { const r = await api("/api/logos", {method:"POST", body:fd}); LOGOS = await api("/api/logos"); selLogo = r.id; $("#logo_enabled").checked = true; renderLogos(); logoPreview(); }
+    catch (e) { alert(e.message); }
+    $("#lgFile").value = "";
+  };
+}
+const HK_KEYS = ["hook_text","hook_preset","hook_font","hook_bg_mode","hook_bg_color","hook_text_color","hook_position","hook_size","hook_seconds"];
+function hookParams() {
+  const o = {hook_enabled: $("#hook_enabled").checked};
+  HK_KEYS.forEach(k => o[k] = $("#"+k).value);
+  o.hook_size = parseFloat(o.hook_size); o.hook_seconds = parseFloat(o.hook_seconds);
+  o.hook_bg_color = o.hook_bg_mode === "color" ? o.hook_bg_color.toUpperCase() : "";
+  o.hook_text_color = $("#hook_tc_on").checked ? o.hook_text_color.toUpperCase() : "";
+  return o;
+}
+function hookPreview() {
+  const o = hookParams();
+  try { localStorage.setItem("hook", JSON.stringify({...o, hook_bg_color_raw: $("#hook_bg_color").value, hook_tc_raw: $("#hook_text_color").value, hook_tc_on: $("#hook_tc_on").checked})); } catch {}
+  $("#hkBox").classList.toggle("off", !o.hook_enabled);
+  $("#hksv").textContent = Math.round(o.hook_size / 0.075 * 100) + "%"; $("#hksec").textContent = o.hook_seconds;
+  const img = $("#hkImg");
+  clearTimeout(img._t);
+  img._t = setTimeout(() => { img.src = "/api/text/preview?" + qs({preset: o.hook_preset, font: o.hook_font, text: o.hook_text.trim() || "Câu hook của bạn",
+    size: 72, bg_mode: o.hook_bg_mode, bg_color: o.hook_bg_color, text_color: o.hook_text_color}); }, 200);
+  img.style.display = "block";
+  img.style.maxWidth = "90%"; img.style.width = "auto";
+  img.style.height = "auto";
+  img.onload = () => { const w = Math.min(162 * 0.9, img.naturalWidth * (162 * o.hook_size / 72) * 1.0);
+    img.style.width = w + "px"; img.style.left = (162 - w) / 2 + "px";
+    const yr = {top: 0.17, center: 0.45, lower: 0.64}[o.hook_position] || 0.45;
+    img.style.top = Math.max(0, 288 * yr - img.offsetHeight / 2) + "px"; };
+}
+function hookInit() {
+  const fill = (id, items) => $(id).innerHTML = items.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join("");
+  fill("#hook_preset", PRESETS.filter(p => p.id !== "original").map(p => [p.id, p.name]));
+  fill("#hook_font", FONTS.map(f => [f.id, f.name]));
+  try { const s = JSON.parse(localStorage.getItem("hook") || "{}");
+    HK_KEYS.forEach(k => { if (s[k] != null && s[k] !== "") $("#"+k).value = s[k]; });
+    if (s.hook_bg_color_raw) $("#hook_bg_color").value = s.hook_bg_color_raw;
+    if (s.hook_tc_raw) $("#hook_text_color").value = s.hook_tc_raw;
+    $("#hook_tc_on").checked = !!s.hook_tc_on; $("#hook_enabled").checked = !!s.hook_enabled; } catch {}
+  ["hook_enabled","hook_tc_on",...HK_KEYS].forEach(k => { $("#"+k).addEventListener("input", hookPreview); $("#"+k).addEventListener("change", hookPreview); });
+  $("#hook_text").addEventListener("input", () => { if ($("#hook_text").value.trim()) $("#hook_enabled").checked = true; });
+  $("#hook_bg_color").addEventListener("input", () => { $("#hook_bg_mode").value = "color"; hookPreview(); });
+  $("#hook_text_color").addEventListener("input", () => { $("#hook_tc_on").checked = true; hookPreview(); });
+  hookPreview();
+}
+
 async function wmInit() {
   const so = await api("/api/signature/options");
   const fill = (id, items) => $(id).innerHTML = items.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join("");
@@ -778,6 +917,7 @@ function reviewHtml(j, mode) {
   }
   return `<div class="cap" style="margin-top:10px" id="rvBox" data-id="${j.id}" data-mode="${again ? "rerender" : "review"}">
     <h4>${again ? "Chỉnh từng dòng chữ & xuất lại" : "Chọn & chỉnh từng đoạn chữ"} <span class="muted">${items.length} dòng</span></h4>
+    ${again ? '<div class="muted" style="margin-bottom:4px">🪝 Câu hook, 🏷 logo và ✍ chữ ký khi xuất lại lấy theo phần <b>⚙ Cài đặt</b> hiện tại.</div>' : ""}
     <div class="muted">Tick = dịch & thay chữ Việt · Bỏ tick = giữ nguyên chữ gốc. Mỗi đoạn chỉnh được bản dịch, kiểu chữ, màu nền, màu chữ riêng.</div>
     <div class="rvall">
       <div class="label" style="margin-bottom:6px">🎨 Chỉnh cho tất cả đoạn (đổi ở đây là áp cho toàn video)</div>
@@ -901,7 +1041,7 @@ async function submitReview(btn) {
     style: rvReadCtl(c, "ab")}));
   btn.disabled = true; btn.textContent = "Đang gửi…";
   const again = box.dataset.mode === "rerender";
-  try { await api(`/api/jobs/${id}/${again ? "rerender" : "review"}`, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({selected, edits, styles, erase_only, added})});
+  try { await api(`/api/jobs/${id}/${again ? "rerender" : "review"}`, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({selected, edits, styles, erase_only, added, overlay: again ? {...wmParams(), ...logoParams(), ...hookParams()} : null})});
         btn.textContent = "Đã gửi, đang xuất video…"; if (again) watch(id); }
   catch (e) { alert(e.message); btn.disabled = false; btn.textContent = again ? "🎬 Xuất lại video" : "▶ Tiếp tục xuất video"; }
 }
@@ -1085,7 +1225,7 @@ api("/api/storage").then(st => { if (st.colab_temp) { const w = document.createE
   [PRESETS, FONTS] = await Promise.all([api("/api/text/presets"), api("/api/text/fonts")]);
   renderPresets(); renderFonts(); updatePreview();
   TRACKS = await api("/api/music"); renderTracks();
-  wmInit();
+  wmInit(); logoInit(); hookInit();
   const cfg = await api("/api/config");
   if (cfg.claude) $("#translator").value = "auto";
   loadJobs();
