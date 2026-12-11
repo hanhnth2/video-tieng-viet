@@ -386,12 +386,13 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:4px 16px 28px
             <div class="opt"><label>Nền</label><select id="hook_bg_mode"><option value="preset">Theo kiểu chữ</option><option value="none">Không nền</option><option value="color">Màu nền ▸</option></select></div>
             <div class="opt colorpick"><label>Màu nền</label><input type="color" id="hook_bg_color" value="#F4C710"></div>
             <div class="opt colorpick"><label class="switch"><input type="checkbox" id="hook_tc_on"> Màu chữ</label><input type="color" id="hook_text_color" value="#FFFFFF"></div>
-            <div class="opt"><label>Vị trí</label><select id="hook_position"><option value="top">Phía trên</option><option value="center" selected>Giữa màn hình</option><option value="lower">Phía dưới</option></select></div>
+            <div class="opt"><label>Vị trí</label><select id="hook_position"><option value="cover" selected>🎯 Che chữ có sẵn ở giây đầu (tự bắt khung)</option><option value="top">Phía trên</option><option value="center">Giữa màn hình</option><option value="lower">Phía dưới</option></select></div>
             <div class="opt"><label>Cỡ chữ: <b id="hksv">100%</b></label><input type="range" id="hook_size" min="0.04" max="0.12" step="0.005" value="0.075"></div>
             <div class="opt"><label>Hiện trong: <b id="hksec">3</b> giây đầu</label><input type="range" id="hook_seconds" min="1" max="10" step="0.5" value="3"></div>
           </div>
         </div>
       </div>
+      <div class="note">🎯 <b>Che chữ có sẵn</b>: tool tự tìm khung chữ (tiêu đề) hiện trong những giây đầu, đặt câu hook đè đúng chỗ đó và nền câu hook phủ kín chữ cũ; hết số giây hook thì chữ Việt dịch hiện lại. Không có chữ nào ở giây đầu thì câu hook nằm giữa màn hình. Nên chọn kiểu chữ <b>có nền</b> để che kín.</div>
       <div class="note">Câu hook in thẳng vào video khi bấm <b>Bắt đầu chuyển đổi</b> (và khi xuất lại). Chưa có ý tưởng? Sau khi xuất, bấm <b>✨ Viết nội dung đăng</b> để AI gợi ý câu hook, rồi chép vào đây.</div>
     </div>
       </div>
@@ -708,7 +709,7 @@ function hookPreview() {
   img.style.height = "auto";
   img.onload = () => { const w = Math.min(162 * 0.9, img.naturalWidth * (162 * o.hook_size / 72) * 1.0);
     img.style.width = w + "px"; img.style.left = (162 - w) / 2 + "px";
-    const yr = {top: 0.17, center: 0.45, lower: 0.64}[o.hook_position] || 0.45;
+    const yr = {top: 0.17, center: 0.45, lower: 0.64, cover: 0.17}[o.hook_position] || 0.45;
     img.style.top = Math.max(0, 288 * yr - img.offsetHeight / 2) + "px"; };
 }
 function hookInit() {

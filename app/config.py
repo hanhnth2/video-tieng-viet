@@ -107,7 +107,7 @@ class JobOptions:
     hook_bg_color: str = ""
     hook_text_color: str = ""
     hook_size: float = 0.075         # theo chiều rộng video
-    hook_position: str = "center"    # top | center | lower
+    hook_position: str = "cover"     # cover (che khung chữ có sẵn) | top | center | lower
     hook_seconds: float = 3.0
     wm_position: str = "bottom-right"
     # ---- Chất lượng xuất ----

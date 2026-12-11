@@ -244,7 +244,7 @@ def render_output(job, info, opts, src, dub_wav, end_t, work, log):
     tr_ = job.data.get("transcript") or []
     sc_ = job.data.get("screen_texts") or []
     niche = captions.detect_niche(" ".join([t.get("vi", "") for t in tr_ + sc_]), " ".join([t.get("zh", "") for t in tr_ + sc_]), "")
-    sig = overlays.build(opts, info["W"], info["H"], niche, job.log)
+    sig = overlays.build(opts, info["W"], info["H"], niche, job.log, info)
     if info["tracks"] or info["regions"] or sig or info.get("scale", 1.0) != 1.0:
         onscreen.render(src, dub_wav, info, opts, stage, log=log, signature=sig)
     else:

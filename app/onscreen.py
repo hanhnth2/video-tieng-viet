@@ -803,8 +803,10 @@ def render(video: Path, audio: Path, info, opts, out: Path, log=print, signature
                     else:
                         cover(frame, bx, tr["style"], opts.cover_mode, tr["line_h"], cache=tr.setdefault("_cache", {}))
                 placed = []
+                hid = getattr(signature, "hidden", None) if t < getattr(signature, "hide_until", 0) else None
                 draw = [(tr, bx) for tr, bx in zip(act, boxes)
-                        if not tr["wm"] and tr.get("sprite") is not None and not tr.get("absorbed")]
+                        if not tr["wm"] and tr.get("sprite") is not None and not tr.get("absorbed")
+                        and not (hid and id(tr) in hid)]
                 draw.sort(key=lambda p: -p[0]["sprite"][1].size)   # khung to vẽ trước, được ưu tiên
                 for tr, bx in draw:
                     r = sprite_rect(frame, tr["sprite"], (bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2)
