@@ -31,7 +31,8 @@ def burn(src: Path, out: Path, text: str, preset="yellow_box", font="bevietnam",
     yr = POSITIONS.get(position, POSITIONS["center"])[1]
     y = max(0, int(H * yr - img.height / 2))
     fo = max(0.0, seconds - 0.35)
-    flt = (f"[1:v]format=rgba,fade=t=in:st=0:d=0.25:alpha=1,fade=t=out:st={fo:.2f}:d=0.35:alpha=1[h];"
+    # không hiện dần: khung hình đầu đã có câu hook (TikTok lấy khung đầu làm ảnh bìa)
+    flt = (f"[1:v]format=rgba,fade=t=out:st={fo:.2f}:d=0.35:alpha=1[h];"
            f"[0:v][h]overlay=x=(W-w)/2:y={y}:enable='between(t,0,{seconds:.2f})'[v]")
     run(["ffmpeg", "-y", "-loglevel", "error", "-i", src, "-loop", "1", "-t", f"{seconds:.2f}", "-i", png,
          "-filter_complex", flt, "-map", "[v]", "-map", "0:a?", *video_encode_args("high", probe_video(src)["color"]),
@@ -105,9 +106,8 @@ class HookOverlay:
         from .signature import _blend
         if t >= self.sec:
             return
-        k = min(1.0, t / 0.25, (self.sec - t) / 0.35)
-        if self.covered:   # đang che chữ cũ: hiện rõ ngay từ đầu, chỉ mờ dần lúc kết thúc
-            k = min(1.0, (self.sec - t) / 0.35)
+        # hiện rõ NGAY từ khung hình đầu (TikTok/Facebook lấy khung đầu làm ảnh bìa), chỉ mờ dần lúc kết thúc
+        k = min(1.0, (self.sec - t) / 0.35)
         if k > 0.01:
             _blend(frame, self.bgr, self.a * k, self.x, self.y)
 

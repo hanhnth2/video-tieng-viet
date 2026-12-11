@@ -812,7 +812,8 @@ function captionHtml(c) {
 }
 function hookResHtml(id, file, text) {
   const f = `/api/jobs/${id}/files/${file}`;
-  return `<div class="cap"><h4>Video đã chèn hook <a class="btn primary small" href="${f}?download=1">⬇ Tải video có hook</a></h4>
+  return `<div class="cap"><h4>Video đã chèn hook <a class="btn primary small" href="${f}?download=1">⬇ Tải video có hook</a>
+    <a class="btn small" href="/api/jobs/${id}/files/cover_hook.jpg?download=1">🖼 Ảnh bìa</a></h4>
     <div class="muted">“${esc(text || "")}”</div><video controls src="${f}?v=${Date.now()}" style="margin-top:8px"></video></div>`;
 }
 async function burnHook(text, btn) {
@@ -1075,6 +1076,7 @@ function resultHtml(j) {
     <video controls src="${f(j.result)}?v=${esc(String(j.updated || ""))}" style="margin-top:10px"></video>
     <div class="row" style="margin-top:8px"><a class="btn primary small" href="${f(j.result)}?download=1">⬇ Tải video${j.result_size ? ` (${(j.result_size / 1048576).toFixed(1)} MB)` : ""}</a>
     <a class="btn small" href="${f(j.srt)}?download=1">⬇ Phụ đề .srt</a>
+    ${j.cover ? `<a class="btn small" href="${f(j.cover)}?download=1" title="Khung hình đầu của video (có câu hook), dùng làm ảnh bìa">🖼 Ảnh bìa</a>` : ""}
 </div>
     <div class="muted" style="margin-top:6px">Hãy tải bằng nút <b>⬇ Tải video</b> (không dùng menu tải của khung phát video). Tải xong, kiểm tra dung lượng file đúng như số MB ghi trên nút; nhỏ hơn là bị đứt mạng giữa chừng, bấm tải lại.</div>
     <div class="cap" style="margin-top:10px">

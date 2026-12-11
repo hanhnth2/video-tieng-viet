@@ -107,3 +107,12 @@ def mux_exact(video_only, audio, out, video_args=None):
     run(["ffmpeg", "-y", "-loglevel", "error", "-i", video_only, "-i", audio, "-map", "0:v:0", "-map", "1:a:0",
          *vargs, "-af", "apad", "-t", f"{dur:.3f}", *AUDIO_ARGS, "-movflags", "+faststart", out])
     return dur
+
+
+def make_cover(video, out, t=0.0):
+    """Ảnh bìa (khung hình đầu, có câu hook) để tải lên làm ảnh bìa TikTok / Facebook."""
+    try:
+        run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{t:.2f}", "-i", video, "-frames:v", "1", "-q:v", "2", out])
+        return out
+    except Exception:  # noqa: BLE001
+        return None

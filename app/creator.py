@@ -406,6 +406,9 @@ def create_video(job, spec: dict, media_dir: Path, src_job_dir: Path | None = No
         onscreen.render(joined, audio, info, opts, out, log=lambda m, progress=None: None, signature=sig)
     else:
         mux_exact(joined, audio, out)
+    from .utils import make_cover
+    make_cover(out, job.dir / "cover.jpg")
+    job.update(cover="cover.jpg")
     # phụ đề .srt theo lời đọc
     from .utils import write_srt
     cues, t = [], 0.0

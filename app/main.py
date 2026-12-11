@@ -39,7 +39,7 @@ SAFE_NAME = re.compile(r"^[\w.\-]+$")
 
 PUBLIC_FIELDS = ("id", "status", "input", "title", "progress", "step", "step_label", "created", "duration",
                  "error", "result", "srt", "debug_images", "transcript", "screen_texts", "options", "captions", "hook_result", "hook_text", "review", "screen_items", "rerender_error", "updated", "result_size",
-                 "video_source", "kind", "parent")
+                 "video_source", "kind", "parent", "cover")
 
 
 def _public(job, logs=True):
@@ -232,6 +232,8 @@ def burn_hook(jid: str, text: str = Form(...), preset: str = Form("yellow_box"),
         hookvideo.burn(j.dir / j.data.get("result", "result.mp4"), out, text, preset, font, seconds, position)
     except Exception as e:  # noqa: BLE001
         raise HTTPException(500, f"Không chèn được hook: {str(e)[:300]}")
+    from .utils import make_cover
+    make_cover(out, j.dir / "cover_hook.jpg")
     j.update(hook_result=out.name, hook_text=text)
     return {"file": out.name, "text": text}
 
