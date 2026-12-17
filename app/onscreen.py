@@ -829,8 +829,11 @@ def card_sprite(text, tr, W, opts):
     # giữ đúng số dòng như chữ gốc (chữ nhỏ lại tối đa 60%); không vừa mới cho thêm dòng
     s, lines = fit(first, 0.6)
     fnt = textstyle.load_font(opts.font, s)
-    if first < nl and max(fnt.getlength(t) for t in lines) > maxw - s * 1.2 + 1 or (tr.get("vertical") and s < size * 0.8):
-        s, lines = fit(nl, 0.45)
+    if first < nl and (max(fnt.getlength(t) for t in lines) > maxw - s * 1.2 + 1 or s < size * 0.8):
+        s2, l2 = fit(nl, 0.45)
+        # chỉ xuống dòng khi chữ không vừa hoặc xuống dòng giúp chữ to hơn hẳn
+        if max(fnt.getlength(t) for t in lines) > maxw - s * 1.2 + 1 or s2 > s * 1.3:
+            s, lines = s2, l2
     img = render_card(lines, s, pal, opts.font, minw=min(minw, W * 0.96), accent=_accent_text(tr) and kind != "sec")
     arr = np.array(img)
     return arr[..., [2, 1, 0]].astype(np.float32), arr[..., 3:4].astype(np.float32) / 255.0
