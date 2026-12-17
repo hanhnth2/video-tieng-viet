@@ -678,6 +678,11 @@ def _accent_text(tr):
     return int(max(c)) - int(min(c)) > 70
 
 
+def _is_label(tr):
+    """Phụ đề phụ: nhãn ngắn (tên động tác, "bụng trên"...) hoặc chữ xếp dọc, không phải câu phụ đề."""
+    return bool(tr.get("vertical")) or len(CJK.findall(tr.get("text", ""))) <= 5
+
+
 def make_sprite(text, tr, W, opts):
     """Vẽ chữ Việt theo kiểu chữ + font người dùng chọn (textstyle)."""
     from . import textstyle
@@ -695,8 +700,14 @@ def make_sprite(text, tr, W, opts):
                       bg_alpha=opts.bg_opacity if opts.bg_opacity >= 0 else 1.0)
     elif opts.text_preset == "mau_capcut" and getattr(opts, "accent_color", ""):
         # nền chung cho mọi khung (vd kênh Thể thao: nền đen trong), chữ chính 1 màu, chữ nhấn (tiêu đề có màu) màu khác
-        col = opts.accent_color if _accent_text(tr) else (opts.text_color or "#FFFFFF")
-        st = textstyle.resolve_style("mau_capcut", col, opts.bg_color, opts.stroke_color, opts.bg_opacity, opts.bg_mode)
+        if not _accent_text(tr) and getattr(opts, "label_bg_color", "") and _is_label(tr):
+            # phụ đề phụ (nhãn ngắn, tên động tác, chữ dọc): nền + màu chữ riêng
+            st = textstyle.resolve_style("mau_capcut", opts.label_text_color or "#111111", opts.label_bg_color, "",
+                                         opts.label_bg_opacity, "color")
+        else:
+            col = opts.accent_color if _accent_text(tr) else (opts.text_color or "#FFFFFF")
+            st = textstyle.resolve_style("mau_capcut", col, opts.bg_color, opts.stroke_color, opts.bg_opacity,
+                                         opts.bg_mode)
     elif opts.text_preset == "mau_capcut" and not _accent_text(tr):
         # chữ gốc trắng/đen -> khung trắng chữ đen (giữ nguyên, không theo màu nhấn của kênh)
         st = textstyle.resolve_style("white_box", "", "", "", opts.bg_opacity,
