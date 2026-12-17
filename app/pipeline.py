@@ -1,6 +1,7 @@
 """Chạy toàn bộ quy trình cho 1 job."""
 from __future__ import annotations
 
+import difflib
 import json
 import pickle
 import shutil
@@ -16,6 +17,52 @@ def safe_vi(text: str) -> str:
     """Lọc từ dễ vi phạm chính sách sức khoẻ/cơ thể của TikTok, Facebook (cả lời đọc lẫn chữ trên hình)."""
     out = captions.soften(text or "")
     return out if out.strip() else (text or "").strip()
+
+
+def _subtitle_lines(info, end_t):
+    """Các câu phụ đề chèn trên video (chữ dạng câu, không phải nhãn/tiêu đề ngắn), theo thứ tự thời gian."""
+    out = []
+    for tr in sorted(info.get("tracks", []), key=lambda t: t["t0"]):
+        if tr["wm"] or tr.get("erase_only") or tr.get("absorbed") or tr.get("kind") == "scene":
+            continue
+        zh = "".join(speech.CJK.findall(tr["text"]))
+        if len(zh) < 6 or tr["t0"] >= end_t - 0.3:
+            continue
+        if out and out[-1][2] == tr["text"] and tr["t0"] - out[-1][1] < 0.6:
+            out[-1] = (out[-1][0], max(out[-1][1], tr["t1"]), tr["text"])
+            continue
+        out.append((tr["t0"], min(tr["t1"], end_t), tr["text"]))
+    # câu phụ đề hiện suốt video (tiêu đề cố định) không phải lời thoại
+    dur = max(1.0, end_t if end_t < 1e8 else max([t[1] for t in out] or [1.0]))
+    return [s for s in out if s[1] - s[0] < 0.6 * dur]
+
+
+def match_subtitles(segs, info, end_t, log):
+    """Lời Whisper nghe được phải khớp với phụ đề trên video.
+
+    Video có phụ đề mà lời nghe được không khớp (thường là LỜI BÀI HÁT nhạc nền) -> bỏ lời đó,
+    lồng tiếng theo đúng các câu phụ đề trên hình."""
+    subs = _subtitle_lines(info, end_t)
+    if len(subs) < 2:
+        return segs
+    def sim(a, b):
+        a, b = "".join(speech.CJK.findall(a)), "".join(speech.CJK.findall(b))
+        if not a or not b:
+            return 0.0
+        return difflib.SequenceMatcher(None, a, b).ratio()
+    matched = 0
+    for s, e, t in segs:
+        near = [x for x in subs if x[0] < e + 1.0 and s - 1.0 < x[1]]
+        if any(sim(t, x[2]) >= 0.4 for x in near):
+            matched += 1
+    if segs and matched >= 0.3 * len(segs):
+        return segs
+    if segs:
+        log(f"  lời nghe được không khớp phụ đề ({matched}/{len(segs)} câu) → có thể là lời bài hát, "
+            f"bỏ qua và lồng tiếng theo {len(subs)} câu phụ đề trên video")
+    else:
+        log(f"  không nghe thấy lời thoại → lồng tiếng theo {len(subs)} câu phụ đề trên video")
+    return subs
 
 
 STYLE_KEYS = {"text_preset", "bg_mode", "bg_color", "text_color", "stroke_color", "bg_opacity", "font", "text_size"}
@@ -145,6 +192,7 @@ def process(job, opts: JobOptions):
             # nhạc không lời / bài hát tiếng Anh: Whisper "nghe nhầm" ra chữ -> bỏ lồng tiếng, giữ nhạc nền sạch
             job.log(f"  chỉ {n_zh}/{len(segs)} câu có tiếng Trung → video không có lời thoại, bỏ qua lồng tiếng")
             segs = []
+        segs = match_subtitles(segs, info, end_t, job.log)
         job.log(f"  {len(segs)} câu thoại")
     else:
         segs = []
