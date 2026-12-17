@@ -708,6 +708,8 @@ def make_sprite(text, tr, W, opts):
             col = opts.accent_color if _accent_text(tr) else (opts.text_color or "#FFFFFF")
             st = textstyle.resolve_style("mau_capcut", col, opts.bg_color, opts.stroke_color, opts.bg_opacity,
                                          opts.bg_mode)
+        if not opts.stroke_color:
+            st.pop("stroke", None)   # khung màu theo kênh: chữ phẳng, không viền (như video dựng tay)
     elif opts.text_preset == "mau_capcut" and not _accent_text(tr):
         # chữ gốc trắng/đen -> khung trắng chữ đen (giữ nguyên, không theo màu nhấn của kênh)
         st = textstyle.resolve_style("white_box", "", "", "", opts.bg_opacity,
@@ -882,8 +884,47 @@ def _intro_frame(video, info, opts, intro, signature):
     return frame
 
 
+def _write_hook_clip(proc, video, info, opts, spec, signature, fps):
+    """Ghi đoạn hook mở đầu: cảnh gốc đã xoá chữ (không chữ Việt) + nhãn, chữ lớn; logo/chữ ký vẫn hiện."""
+    from . import hookvideo
+    W, H = info["W"], info["H"]
+    n = max(1, round(spec["seconds"] * fps))
+    rd = FrameReader(video, W, H, info.get("color", "bt709"), sharpen=info.get("scale", 1.0) != 1.0, start=spec["t"])
+    last = None
+    try:
+        for i in range(n):
+            ok, frame = rd.read()
+            if not ok:
+                if last is None:
+                    return 0
+                frame = last.copy()
+            else:
+                ts = spec["t"] + i / fps
+                for r in info["regions"]:
+                    cover(frame, r, {"bg": (0, 0, 0), "color": (255, 255, 255)},
+                          "solid" if opts.cover_mode == "solid" else "box", 20)
+                for tr in info["tracks"]:
+                    if tr["t0"] <= ts < tr["t1"] and not tr.get("skip"):
+                        bx = box_at(tr, ts)
+                        if tr["wm"]:
+                            cover_watermark(frame, bx, tr["line_h"], cache=tr.setdefault("_hcache", {}))
+                        else:
+                            cover(frame, bx, tr["style"], opts.cover_mode, tr["line_h"], cache=tr.setdefault("_hcache", {}))
+                last = frame.copy()
+            hookvideo.draw_clip(frame, spec, i / fps)
+            for ly in getattr(signature, "layers", []):   # logo + chữ ký vẫn có trên ảnh bìa
+                if not isinstance(ly, hookvideo.HookOverlay):
+                    ly.draw(frame, i / fps)
+            proc.stdin.write(frame.tobytes())
+    finally:
+        rd.release()
+        for tr in info["tracks"]:
+            tr.pop("_hcache", None)
+    return n
+
+
 def render(video: Path, audio: Path, info, opts, out: Path, log=print, signature=None, intro=None):
-    from .utils import mux_exact, video_encode_args
+    from .utils import mux_exact, run, video_encode_args
     fps, W, H = info["fps"], info["W"], info["H"]
     vonly = out.with_name(out.stem + ".video.mp4")
     scale = info.get("scale", 1.0)
@@ -902,8 +943,11 @@ def render(video: Path, audio: Path, info, opts, out: Path, log=print, signature
              *video_encode_args(opts.quality, info.get("color", "bt709")), "-an",
              str(vonly)],
             stdin=subprocess.PIPE, stderr=lg)
-        n_intro = 0
-        if intro:
+        n_intro = skip = 0
+        if intro and intro.get("clip"):
+            n_intro = _write_hook_clip(proc, video, info, opts, intro, signature, fps)
+            skip = round(intro.get("trim", 0) * fps)   # bỏ vài khung ảnh bìa có chữ ở đầu video gốc
+        elif intro:
             fr = _intro_frame(video, info, opts, intro, signature)
             if fr is not None:
                 n_intro = max(1, round(intro["seconds"] * fps))
@@ -920,6 +964,9 @@ def render(video: Path, audio: Path, info, opts, out: Path, log=print, signature
                 t = idx / fps
                 if t >= end_t:
                     break
+                if idx < skip:
+                    idx += 1
+                    continue
                 act = [tr for tr in tracks if tr["t0"] <= t < tr["t1"] and not tr.get("skip")]
                 boxes = [box_at(tr, t) for tr in act]
                 for r in info["regions"]:
@@ -959,5 +1006,16 @@ def render(video: Path, audio: Path, info, opts, out: Path, log=print, signature
             proc.wait()
     if proc.returncode != 0:
         raise RuntimeError(log_path.read_text()[-1500:])
-    mux_exact(vonly, audio, out, delay=n_intro / fps if n_intro else 0.0)
+    if intro and intro.get("clip") and n_intro:
+        # tiếng: đoạn hook + tiếng chính (bỏ phần ảnh bìa đã cắt), chuẩn độ to chung -14 LUFS
+        both = out.with_name(out.stem + ".audio.wav")
+        tr0 = skip / fps
+        run(["ffmpeg", "-y", "-loglevel", "error", "-i", intro["audio"], "-i", audio, "-filter_complex",
+             "[0:a]aresample=48000,aformat=channel_layouts=stereo,apad=whole_dur=" + f"{n_intro / fps:.3f}" + "[a];"
+             f"[1:a]atrim=start={tr0:.3f},asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo[b];"
+             "[a][b]concat=n=2:v=0:a=1,loudnorm=I=-14:TP=-1.5:LRA=11[o]", "-map", "[o]", "-ar", "48000", both])
+        mux_exact(vonly, both, out)
+        both.unlink(missing_ok=True)
+    else:
+        mux_exact(vonly, audio, out, delay=n_intro / fps if n_intro else 0.0)
     vonly.unlink(missing_ok=True)

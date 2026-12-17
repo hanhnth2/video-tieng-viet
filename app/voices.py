@@ -70,7 +70,13 @@ def _edge_params(vid: str):
 
 
 async def _edge_save(text, voice, rate_pct, pitch_hz, path):
+    import os
+    import ssl
     import edge_tts
+    ca = os.environ.get("SSL_CERT_FILE")
+    if ca and os.path.exists(ca):   # máy chủ có proxy kiểm tra TLS: edge-tts mặc định chỉ tin certifi
+        import edge_tts.communicate as _c
+        _c.SSL_CTX = ssl.create_default_context(cafile=ca)
     rate = f"{int(round(rate_pct)):+d}%"
     pitch = f"{int(round(pitch_hz)):+d}Hz"
     await edge_tts.Communicate(text, voice, rate=rate, pitch=pitch).save(str(path))

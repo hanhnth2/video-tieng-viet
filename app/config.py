@@ -60,6 +60,9 @@ class JobOptions:
     max_speedup: float = 1.25        # tăng tốc tối đa khi câu dịch dài hơn câu gốc (1.25 = vẫn nghe tự nhiên)
     bg_volume: float = 0.0           # giữ âm thanh gốc (0 = tắt). Có demucs: chỉ giữ nhạc nền
     separate_vocals: bool = True     # dùng demucs tách nhạc nền nếu có cài
+    keep_bgm: bool = True            # bỏ giọng Trung, giữ nhạc nền gốc (cần demucs)
+    bgm_volume: float = 0.55
+    auto_music: bool = True          # có giọng đọc mà không có nhạc nền -> tự thêm nhạc nhẹ
     translator: str = "auto"         # auto | google | claude
     channel: str = "general"         # chủ đề kênh: general | sport | wellness | food (thuật ngữ, ngôi xưng khi dịch)
     # ---- Chữ trên hình ----
@@ -117,7 +120,10 @@ class JobOptions:
     hook_size: float = 0.075         # theo chiều rộng video
     hook_position: str = "cover"     # cover (che khung chữ có sẵn) | top | center | lower
     hook_seconds: float = 2.0
-    hook_intro: bool = True          # chèn 0,5 giây ảnh bìa sạch (chỉ có câu hook) ở đầu video
+    hook_intro: bool = True          # đoạn hook mở đầu riêng (cảnh zoom + nhãn đỏ + chữ lớn + giọng đọc + hiệu ứng)
+    hook_tag: str = ""               # nhãn đỏ chữ HOA trên câu hook, vd "4 ĐỘNG TÁC VÀNG"
+    hook_voice: bool = True          # đọc câu hook bằng giọng Việt
+    hook_auto: bool = True           # bật hook mà để trống câu -> Claude tự viết (cần API key)
     wm_position: str = "top-left"
     # ---- Chất lượng xuất ----
     quality: str = "high"            # max | high | fast
@@ -153,6 +159,8 @@ class JobOptions:
         o.music_volume = min(1.0, max(0.0, o.music_volume))
         o.wm_size = min(0.12, max(0.015, o.wm_size))
         o.wm_text = o.wm_text[:60]
+        o.hook_tag = o.hook_tag.strip()[:40]
+        o.bgm_volume = min(1.0, max(0.0, o.bgm_volume))
         if o.channel not in CHANNELS:
             o.channel = "general"
         return o

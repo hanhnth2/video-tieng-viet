@@ -270,6 +270,8 @@ def process(job, opts: JobOptions):
         job.log("  ↻ dùng lại giọng Việt đã lồng")
     else:
         dub_wav, cues = speech.build_dub(segs, vi_speech, opts, work, src, end_t, log=sub("tts"))
+        if (work / "bed.wav").exists():
+            shutil.copy(work / "bed.wav", job.dir / "bed.wav")
         shutil.copy(dub_wav, job.dir / "dub.part.wav")
         (job.dir / "dub.part.wav").replace(job.dir / "dub.wav")
         ck_save(job, "tts.json", {"cues": [list(c) for c in cues]})
@@ -307,13 +309,26 @@ def render_output(job, info, opts, src, dub_wav, end_t, work, log):
     tr_ = job.data.get("transcript") or []
     sc_ = job.data.get("screen_texts") or []
     niche = captions.detect_niche(" ".join([t.get("vi", "") for t in tr_ + sc_]), " ".join([t.get("zh", "") for t in tr_ + sc_]), "")
+    if getattr(opts, "hook_enabled", False) and not opts.hook_text.strip() and getattr(opts, "hook_auto", True):
+        # bật hook mà để trống câu -> Claude tự viết (nhớ lại để lần xuất lại dùng đúng câu đó)
+        ah = job.data.get("auto_hook")
+        if not ah:
+            got = hookvideo.auto_hook([t.get("vi", "") for t in sc_ + tr_], getattr(opts, "channel", "general"),
+                                      job.log)
+            if got:
+                ah = {"tag": got[0], "text": got[1]}
+                job.update(auto_hook=ah)
+        if ah:
+            opts = JobOptions.from_dict({**opts.to_dict(), "hook_text": ah["text"],
+                                         "hook_tag": opts.hook_tag or ah["tag"]})
+            job.log(f"  câu hook tự viết: [{ah['tag']}] {ah['text'].replace(chr(10), ' / ')}")
     sig = overlays.build(opts, info["W"], info["H"], niche, job.log, info)
-    intro = hookvideo.intro_spec(opts, info, end_t) if sig is not None else None
-    offset = intro["seconds"] if intro else 0.0
+    intro = None
+    if getattr(opts, "hook_enabled", False) and opts.hook_text.strip() and getattr(opts, "hook_intro", True):
+        intro = hookvideo.clip_spec(opts, info, end_t, work, job.dir / "bed.wav", job.log)
+    offset = intro["offset"] if intro else 0.0
     _write_srt_offset(job, offset)
-    if intro:
-        job.log(f"  chèn ảnh bìa {offset:.1f} giây mở đầu (khung hình ở giây {intro['t']:.1f}, chỉ có câu hook)")
-    if info["tracks"] or info["regions"] or sig or info.get("scale", 1.0) != 1.0:
+    if info["tracks"] or info["regions"] or sig or intro or info.get("scale", 1.0) != 1.0:
         onscreen.render(src, dub_wav, info, opts, stage, log=log, signature=sig, intro=intro)
     else:
         vonly = work / "video_only.mp4"

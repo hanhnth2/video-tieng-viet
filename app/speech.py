@@ -130,6 +130,20 @@ CHANNEL_PROMPTS = {
         "prompt": ("Kênh Thể thao/Yoga/Giãn cơ. Giọng huấn luyện viên năng lượng, dứt khoát, khích lệ "
                    "(\"cố lên nào\", \"giữ thêm chút nữa\"). Hướng dẫn động tác ngắn, rõ từng bước, đúng nhịp thở."),
         "glossary": [
+            ("相扑深蹲", "squat sumo"),
+            ("跪姿外展", "quỳ mở hông"),
+            ("跪姿屈髋", "quỳ gập hông"),
+            ("跪姿臀推", "quỳ đẩy hông"),
+            ("臀桥", "cầu mông"),
+            ("平板支撑", "plank"),
+            ("骨盆前倾", "nghiêng khung chậu trước"),
+            ("臀腿分界线", "ranh giới mông – đùi"),
+            ("大肚腩", "bụng mỡ"),
+            ("水桶腰", "eo bánh mì"),
+            ("妈妈臀", "mông xệ sau sinh"),
+            ("甩起来", "Vung lên!"),
+            ("姐妹们", "chị em"),
+
             ("鲨鱼线", "cơ liên sườn"), ("巧克力腹肌", "cơ bụng săn chắc"), ("八块腹肌", "bụng 8 múi"),
             ("代偿", "chịu lực thay"), ("核心", "cơ lõi"), ("拉伸", "giãn cơ"), ("深呼吸", "hít thở sâu"),
             ("呼气", "thở ra"), ("吸气", "hít vào"), ("坚持", "giữ tư thế"), ("肩颈", "cổ vai gáy"),
@@ -142,6 +156,25 @@ CHANNEL_PROMPTS = {
         "prompt": ("Kênh Dưỡng sinh/Trà thảo mộc/Thực dưỡng. Giọng nữ ấm áp, nhẹ nhàng, chậm rãi như chia sẻ với "
                    "chị em. Dùng đúng tên vị thuốc, thảo mộc theo cách gọi Đông y Việt Nam."),
         "glossary": [
+            ("银耳", "nấm tuyết"),
+            ("莲子", "hạt sen"),
+            ("山药", "hoài sơn"),
+            ("百合", "bách hợp"),
+            ("糯薏米", "ý dĩ nếp"),
+            ("小米", "hạt kê"),
+            ("花生", "đậu phộng"),
+            ("黑芝麻", "mè đen"),
+            ("破壁机", "máy làm sữa hạt"),
+            ("豆浆", "sữa đậu nành"),
+            ("燕窝", "yến sào"),
+            ("卡粉", "mốc nền"),
+            ("橘子皮", "da sần vỏ cam"),
+            ("漂亮水", "nước “xinh đẹp”"),
+            ("姐妹们", "chị em"),
+            ("小本本记好了", "Ghi chú lại ngay nhé!"),
+            ("非医疗建议", "không thay thế tư vấn y tế"),
+            ("仅供参考", "chỉ mang tính tham khảo"),
+
             ("红枣", "táo đỏ"), ("枸杞", "kỷ tử"), ("黄芪", "hoàng kỳ"), ("麦冬", "mạch môn"), ("桂圆", "long nhãn"),
             ("陈皮", "trần bì"), ("茯苓", "phục linh"), ("薏米", "ý dĩ"), ("黑豆", "đậu đen"), ("糙米", "gạo lứt"),
             ("冰糖", "đường phèn"), ("香油", "dầu mè"), ("麻油", "dầu mè"), ("南杏仁", "hạnh nhân ngọt"),
@@ -154,6 +187,8 @@ CHANNEL_PROMPTS = {
         "prompt": ("Kênh Món ngon/Nấu ăn/Đồ bếp. Giọng tươi vui, hào hứng, gợi cảm giác thèm ăn. Các bước nấu "
                    "ngắn gọn, đúng tên nguyên liệu, gia vị và mức lửa."),
         "glossary": [
+            ("姐妹们", "chị em"),
+
             ("香油", "dầu mè"), ("麻油", "dầu mè"), ("生抽", "nước tương nhạt"), ("老抽", "hắc xì dầu"),
             ("蚝油", "dầu hào"), ("淀粉", "bột bắp"), ("料酒", "rượu nấu ăn"), ("冰糖", "đường phèn"),
             ("小火", "lửa nhỏ"), ("中火", "lửa vừa"), ("大火", "lửa lớn"), ("上锅蒸", "cho vào nồi hấp"),
@@ -215,6 +250,33 @@ def translate_google(texts, channel="general"):
     return out
 
 
+_NATURAL = """DỊCH CHO TỰ NHIÊN NHƯ NGƯỜI VIỆT VIẾT (người xem lướt TikTok/Reels):
+- Dịch theo nghĩa và ngữ cảnh, dùng cách nói quen tai, KHÔNG dịch từng chữ. Ví dụ: 水桶腰 "eo bánh mì" (không phải "eo thùng nước"), 卡粉 "mốc nền", 妈妈臀 "mông xệ sau sinh", 橘子皮 (da) "da sần vỏ cam", 小本本记好了 "Ghi chú lại ngay nhé!", 漂亮水 nước "xinh đẹp" (giữ cách nói đáng yêu).
+- Giữ đúng giọng điệu gốc: hài hước, thân mật hay khẳng định.
+- Ngắn hơn hoặc bằng bản gốc nếu được (tiếng Việt thường dài gấp 1,5–2 lần).
+- Nhân vật / thành ngữ quen thuộc dùng tên Hán Việt người Việt đã biết (猪八戒 Trư Bát Giới, 燕窝 yến sào).
+- Nguyên liệu, dược liệu dùng tên ở chợ / nhà thuốc Việt. Động tác tập: thuật ngữ tiếng Anh quen thuộc giữ nguyên (squat, plank).
+- Giữ CHÍNH XÁC các con số (gam, ml, số lần, số hiệp).
+- Dòng lưu ý / miễn trừ (非医疗建议、仅供参考): "Nội dung chia sẻ kinh nghiệm, chỉ mang tính tham khảo, không thay thế tư vấn y tế!"
+"""
+
+_EXAMPLES = None
+
+
+def _examples(channel):
+    """Các câu đã được người dùng duyệt (từ video dựng tay), làm mẫu giọng văn cho Claude."""
+    global _EXAMPLES
+    if _EXAMPLES is None:
+        try:
+            _EXAMPLES = json.loads((Path(__file__).parent / "translate_examples.json").read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            _EXAMPLES = {}
+    ex = _EXAMPLES.get(channel) or []
+    if not ex:
+        return ""
+    return "VÍ DỤ BẢN DỊCH ĐÃ ĐƯỢC DUYỆT (học theo giọng văn này):\n" + "\n".join(f"- {a} → {b}" for a, b in ex) + "\n\n"
+
+
 def translate_claude(items, context="", channel="general"):
     """items = [{"id": 0, "type": "speech"|"screen", "zh": "..."}] – cả video một lượt để Claude nắm trọn mạch.
 
@@ -225,7 +287,7 @@ def translate_claude(items, context="", channel="general"):
     gl = "\n".join(f"- {zh} → {vi}" for zh, vi in ch["glossary"]) or "- (không có)"
     system = (f"Bạn là biên dịch viên video ngắn TikTok/Reels từ tiếng Trung sang tiếng Việt.\n"
               f"Kênh: {ch['prompt']}\n\n" + _BASE_RULES.format(you=ch["you"])
-              + f"\n\nTỪ ĐIỂN THUẬT NGỮ BẮT BUỘC:\n{gl}\n\n"
+              + f"\n\nTỪ ĐIỂN THUẬT NGỮ BẮT BUỘC:\n{gl}\n\n" + _NATURAL + _examples(channel) +
               "Đọc hết toàn bộ danh sách trước để hiểu mạch video, rồi mới dịch.\n"
               'Chỉ trả về một mảng JSON dạng [{"id": 0, "vi": "..."}], đủ mọi id, không giải thích gì thêm.')
     prompt = (f"{context}\n" if context else "") + json.dumps(items, ensure_ascii=False)
@@ -251,6 +313,7 @@ def translate(texts, engine="auto", context="", channel="general", types=None):
     use_claude = engine == "claude" or (engine == "auto" and config.ANTHROPIC_API_KEY)
 
     def ck(tag, t, typ):   # bộ nhớ dịch tách riêng theo kênh (và riêng chữ trên hình vì được rút gọn)
+        tag = "c3" if tag == "c" else tag   # đổi khi lời dặn dịch thay đổi -> không dùng lại bản dịch cũ
         return f"{tag}:{channel}:" + ("screen:" if typ == "screen" else "") + t
 
     pairs = list(dict.fromkeys(zip(types, texts)))
@@ -282,20 +345,47 @@ def translate(texts, engine="auto", context="", channel="general", types=None):
 
 
 # ---------------- Tách nhạc nền ----------------
-def separate_background(src_wav: Path, work: Path) -> Path | None:
-    """Dùng demucs (nếu có cài) để lấy phần nhạc nền không có giọng nói."""
+def separate_background(src_wav: Path, work: Path, log=print) -> Path | None:
+    """Tách bỏ giọng nói, lấy phần nhạc nền (demucs, chạy GPU nếu có). Không có demucs -> None."""
+    out = work / "no_vocals.wav"
+    if out.exists():
+        return out
     try:
-        import demucs  # noqa: F401
-    except ImportError:
+        import torch
+        from demucs.apply import apply_model
+        from demucs.pretrained import get_model
+    except Exception:  # noqa: BLE001
+        log("  (chưa cài demucs nên không tách được nhạc nền gốc)")
         return None
-    out = work / "demucs"
     try:
-        run(["python", "-m", "demucs", "--two-stems=vocals", "-n", "htdemucs", "-o", out, src_wav], timeout=3600)
+        model = get_model("htdemucs")
+        model.eval()
+        sr = model.samplerate
+        # đọc bằng ffmpeg (không phụ thuộc backend của torchaudio)
+        import subprocess
+        raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(src_wav), "-f", "f32le", "-ac", "2",
+                              "-ar", str(sr), "-"], capture_output=True, check=True).stdout
+        wav = torch.from_numpy(np.frombuffer(raw, dtype=np.float32).reshape(-1, 2).T.copy())
+        ref = wav.mean(0)
+        mu, sd = ref.mean(), ref.std() + 1e-8
+        dev = "cuda" if torch.cuda.is_available() else "cpu"
+        with torch.no_grad():
+            src = apply_model(model.to(dev), ((wav - mu) / sd)[None].to(dev), split=True, overlap=0.25,
+                              progress=False)[0].cpu() * sd + mu
+        vi = model.sources.index("vocals")
+        bg = sum(src[i] for i in range(len(model.sources)) if i != vi).numpy().T
+        del model, src
+        if dev == "cuda":
+            torch.cuda.empty_cache()
+        with wave.open(str(out), "wb") as w:
+            w.setnchannels(2)
+            w.setsampwidth(2)
+            w.setframerate(sr)
+            w.writeframes((np.clip(bg, -1, 1) * 32767).astype(np.int16).tobytes())
+        return out
     except Exception as e:  # noqa: BLE001
-        print("demucs lỗi:", str(e)[:200])
+        log(f"  tách nhạc nền lỗi: {str(e)[:150]}")
         return None
-    cands = list(out.glob("**/no_vocals.wav"))
-    return cands[0] if cands else None
 
 
 # ---------------- Lồng tiếng ----------------
@@ -332,26 +422,55 @@ def build_dub(segs, vi, opts, work: Path, src_video: Path, total: float, log=pri
             log(f"  đã tạo giọng {i + 1}/{len(segs)} câu")
 
     voice_only = dub.copy()
-    if opts.bg_volume > 0 and has_audio(src_video):
+    bed = np.zeros_like(dub)          # phần nền không có giọng Việt (dùng lại cho đoạn hook mở đầu)
+    has_bed = False
+    src_audio = has_audio(src_video)
+    if src_audio:
         full = work / "orig_44k.wav"
         run(["ffmpeg", "-y", "-loglevel", "error", "-i", src_video, "-vn", "-ac", "1", "-ar", str(sr), full])
-        bg_src = separate_background(full, work) if opts.separate_vocals else None
+    if src_audio and not segs and not opts.music:
+        # video chỉ có nhạc (không ai nói): giữ nguyên âm thanh gốc
+        bg = _load_wav(full)[: len(dub)]
+        bed[: len(bg)] += bg
+        has_bed = True
+        log("  video không có lời thoại → giữ nguyên âm thanh gốc")
+    elif src_audio and segs and getattr(opts, "keep_bgm", True) and opts.separate_vocals:
+        # bỏ giọng Trung, giữ nhạc nền gốc (giảm nhỏ khi có giọng Việt)
+        bg_src = separate_background(full, work, log)
         if bg_src:
-            log("  đã tách nhạc nền khỏi giọng gốc (demucs)")
             mono = work / "bg_mono.wav"
             run(["ffmpeg", "-y", "-loglevel", "error", "-i", bg_src, "-ac", "1", "-ar", str(sr), mono])
-            bg_src = mono
-        else:
-            bg_src = full
-        bg = _load_wav(bg_src)[: len(dub)]
-        dub[: len(bg)] += bg * opts.bg_volume
+            bg = _load_wav(mono)[: len(dub)]
+            rms = float(np.sqrt(np.mean(bg ** 2))) if len(bg) else 0.0
+            if rms > 10 ** (-40 / 20):
+                from .music import _moving_avg
+                env = _moving_avg((np.abs(voice_only) > 0.02).astype(np.float32), 0.25 * sr)[: len(bg)]
+                duck = 1 - 0.45 * np.clip(env * 3, 0, 1)
+                bed[: len(bg)] += bg * getattr(opts, "bgm_volume", 0.55) * duck
+                has_bed = True
+                log("  đã bỏ giọng Trung, giữ nhạc nền gốc")
+            else:
+                log("  video gốc không có nhạc nền")
+    if opts.bg_volume > 0 and src_audio and not has_bed:
+        # tuỳ chọn cũ: giữ âm thanh gốc (kể cả giọng) ở mức nhỏ
+        bg = _load_wav(full)[: len(dub)]
+        bed[: len(bg)] += bg * opts.bg_volume
+        has_bed = True
+    music_id = opts.music
+    if not music_id and segs and not has_bed and getattr(opts, "auto_music", True):
+        # có giọng đọc mà không có nhạc -> tự thêm nhạc nhẹ cho đỡ trống
+        music_id = "vui-tuoi" if getattr(opts, "channel", "") == "sport" else "lofi"
+        log("  chưa có nhạc nền → tự thêm nhạc nhẹ")
+    dub += bed
 
-    if opts.music:
+    if music_id:
         from . import music
-        mp = music.track_path(opts.music)
+        mp = music.track_path(music_id)
         if mp and mp.exists():
-            dub += music.music_bed(mp, len(dub), opts.music_volume, voice_only, opts.music_duck,
-                                   end_sample=int(total * sr))
+            mb = music.music_bed(mp, len(dub), opts.music_volume, voice_only, opts.music_duck,
+                                 end_sample=int(total * sr))
+            dub += mb
+            bed += music.music_bed(mp, len(dub), opts.music_volume, None, False, end_sample=int(total * sr))
             log(f"  đã chèn nhạc nền: {mp.stem}")
         else:
             log("  không tìm thấy bản nhạc đã chọn, bỏ qua")
@@ -359,6 +478,11 @@ def build_dub(segs, vi, opts, work: Path, src_video: Path, total: float, log=pri
     peak = float(np.max(np.abs(dub))) if len(dub) else 0
     if peak > 0.98:
         dub *= 0.98 / peak
+    with wave.open(str(work / "bed.wav"), "wb") as w:   # nền không giọng, cho đoạn hook mở đầu
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes((np.clip(bed, -1, 1) * 32767).astype(np.int16).tobytes())
     out = work / "dub.wav"
     with wave.open(str(out), "wb") as w:
         w.setnchannels(1)

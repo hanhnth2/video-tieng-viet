@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Video chuyển đổi Tiếng Việt</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@700&display=swap">
 <style>
 /* Bố cục: cột trái (video, nút bắt đầu, lịch sử) + vùng lớn bên phải (kết quả, cài đặt theo thẻ); xếp dọc trên điện thoại */
 :root{
@@ -46,6 +46,12 @@ header p{margin:2px 0 0;color:var(--muted)}
 .subh .btn,.label .btn{text-transform:none;letter-spacing:0;font-size:13px}
 textarea,input[type=text],select{width:100%;font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 10px}
 textarea{min-height:76px;resize:vertical}
+.hkclip{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding-bottom:40px;
+  background:rgba(0,0,0,.28);font-family:Anton,"Be Vietnam Pro",sans-serif;text-align:center;line-height:1.15}
+.hkclip .tg{background:#EC1C40;color:#fff;font-size:11px;padding:3px 8px;margin-bottom:6px;text-transform:uppercase}
+.hkclip .ln{font-size:17px;color:#FFDE00;padding:0 6px;
+  text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000,0 2px 0 #000,0 -2px 0 #000,2px 0 0 #000,-2px 0 0 #000}
+.hkclip .ln.w{color:#fff}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .rowsb{display:flex;justify-content:space-between;align-items:center;gap:8px}
 button,.btn{font:inherit;font-weight:600;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--text);padding:8px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;justify-content:center;text-decoration:none}
@@ -225,7 +231,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:4px 16px 28px
   
       <button class="btn primary big" id="go" style="margin-top:14px">🚀 Bắt đầu chuyển đổi</button>
       <div class="err" id="err"></div>
-      <div class="muted" style="margin-top:8px">Chỉnh giọng đọc, chữ, nhạc, chữ ký ở khung <b>Cài đặt</b> trước khi bấm.</div>
+      
     </aside>
 
     <section class="a-stage">
@@ -239,8 +245,8 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:4px 16px 28px
       </div>
 
       <div class="card" id="settings">
-        <div class="rowsb" style="margin-bottom:8px"><h2 style="margin:0">⚙ Cài đặt</h2><span class="muted">Chọn từng thẻ để chỉnh</span></div>
-        <div class="subh" style="margin-top:0">📺 Chủ đề kênh <span class="muted" style="font-weight:400">– bấm 1 lần để áp dụng giọng đọc, màu chữ, logo, từ điển dịch phù hợp</span></div>
+        <div class="rowsb" style="margin-bottom:8px"><h2 style="margin:0">⚙ Cài đặt</h2></div>
+        <div class="subh" style="margin-top:0">📺 Chủ đề kênh </div>
         <div class="seg chseg" id="chSeg" style="margin-bottom:12px">
           <button data-v="general" class="on">Tổng hợp <small>giữ cài đặt hiện tại</small></button>
           <button data-v="sport"><span><i class="sw" style="background:#FFCC00"></i>1. Thể thao</span><small>Yoga · Giãn cơ</small></button>
@@ -283,7 +289,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:4px 16px 28px
       <button data-v="overlay" class="on">Chỉ tiêu đề & phụ đề <small>bỏ qua chữ in trên thiết bị, dụng cụ, bao bì</small></button>
       <button data-v="all">Tất cả chữ Trung <small>kể cả chữ trên đồ vật</small></button>
     </div>
-    <label class="switch" style="margin-top:10px"><input type="checkbox" id="review_text"> Cho tôi xem & chỉnh từng đoạn chữ trước khi xuất video (chọn chữ cần dịch, sửa bản dịch, màu nền / màu chữ riêng từng đoạn)</label>
+    <label class="switch" style="margin-top:10px"><input type="checkbox" id="review_text"> Xem & chỉnh từng đoạn chữ trước khi xuất</label>
     <div id="styleBox">
       <div class="preview" id="pvBox"><img id="pvImg" alt=""></div>
       <input type="text" id="pvText" value="Ngô Thị Hồng Hạnh" placeholder="Gõ chữ để xem trước" style="margin-top:8px">
@@ -306,7 +312,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:4px 16px 28px
       <div class="opts">
         <div class="opt colorpick"><label class="switch"><input type="checkbox" data-c="text_color"> Màu chữ</label><input type="color" id="text_color" value="#FFFFFF"></div>
         <div class="opt colorpick"><label class="switch"><input type="checkbox" data-c="stroke_color"> Màu viền</label><input type="color" id="stroke_color" value="#000000"></div>
-        <div class="opt"><label class="switch"><input type="checkbox" id="bgop_on"> Độ đậm nền: <b id="bgopv">100%</b></label><input type="range" id="bg_opacity" min="0" max="1" step="0.05" value="1"></div>
+        <div class="opt"><label class="switch"><input type="checkbox" id="bgop_on"> Độ đậm nền: <b id="bgopv">100%</b></label><input type="range" id="bg_opacity" min="0" max="1" step="0.01" value="1"></div>
       </div>
     </div>
     <details>
@@ -336,15 +342,12 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:4px 16px 28px
       <label class="switch" style="font-size:13px"><input type="checkbox" id="musicConfirm"> Tôi có quyền dùng bản nhạc tải lên cho mục đích thương mại</label>
       <label class="btn small" style="cursor:pointer">＋ Tải nhạc của bạn<input type="file" id="musicUp" accept="audio/*" hidden></label>
     </div>
-    <div class="note">🎵 Nhạc có sẵn do tool tự sáng tác bằng máy, <b>không có bản quyền của bên thứ ba</b>, dùng thương mại thoải mái.
-      Nhạc viral / xu hướng trên TikTok, Facebook đều có bản quyền: để dùng hợp lệ, hãy xuất video <b>không chèn nhạc</b> (hoặc nhạc nhỏ),
-      rồi chọn nhạc ngay trong app khi đăng: TikTok → <i>Thư viện âm nhạc thương mại</i> (tài khoản doanh nghiệp), Facebook/Instagram → <i>Thư viện âm thanh</i>.
-      Gắn nhạc trong app còn giúp video được đề xuất theo trend âm thanh. Nguồn nhạc tải về được phép dùng thương mại: Pixabay Music, YouTube Audio Library, Facebook Sound Collection.</div>
+    <div class="note">🎵 Nhạc có sẵn không có bản quyền bên thứ ba, dùng thoải mái.</div>
   
       </div>
       <div class="tabpane" data-pane="sig">
 
-    <label class="switch" style="font-weight:600"><input type="checkbox" id="wm_enabled"> Chèn chữ ký / tên của bạn lên video (khẳng định bản quyền)</label>
+    <label class="switch" style="font-weight:600"><input type="checkbox" id="wm_enabled"> Chèn chữ ký / tên của bạn</label>
     <div id="wmBox" class="off">
       <div class="wmwrap">
         <div class="phone" id="sgPhone"><img id="lgImg" alt=""><div id="sgX"><div id="sgY"><img id="sgImg" alt=""></div></div></div>
@@ -361,7 +364,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:4px 16px 28px
           </div>
         </div>
       </div>
-      <div class="note">Chữ ký hiện suốt video. Hiệu ứng <b>Trôi nảy</b> và <b>Đổi góc</b> giúp người khác khó cắt bỏ hoặc che tên của bạn khi đăng lại.</div>
+      
     </div>
     <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px">
       <label class="switch" style="font-weight:600"><input type="checkbox" id="logo_enabled"> 🏷 Chèn logo ở góc video</label>
@@ -378,20 +381,23 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:4px 16px 28px
           <div class="opt"><label>Cỡ logo: <b id="lgsv">18%</b></label><input type="range" id="logo_size" min="0.08" max="0.35" step="0.01" value="0.18"></div>
           <div class="opt"><label>Độ rõ: <b id="lgov">95%</b></label><input type="range" id="logo_opacity" min="0.3" max="1" step="0.05" value="0.95"></div>
         </div>
-        <div class="note">Logo hiện suốt video. <b>Tự động</b>: video dưỡng sinh, trà, món ăn → Thảo Mộc Dưỡng Sinh; video tập luyện → Cùng Tập Yoga. Logo trùng góc với chữ ký thì chữ ký tự nằm sát trên logo.</div>
+        
       </div>
     </div>
   
       </div>
       <div class="tabpane" data-pane="hook">
-    <label class="switch" style="font-weight:600"><input type="checkbox" id="hook_enabled"> In câu hook lên những giây đầu của video</label>
+    <label class="switch" style="font-weight:600"><input type="checkbox" id="hook_enabled"> Thêm câu hook mở đầu video</label>
     <div id="hkBox" class="off">
       <div class="wmwrap">
-        <div class="phone" id="hkPhone"><img id="hkImg" alt=""></div>
+        <div class="phone" id="hkPhone"><img id="hkImg" alt=""><div id="hkClip" class="hkclip"></div></div>
         <div style="flex:1;min-width:0">
-          <label class="switch" style="margin-bottom:8px"><input type="checkbox" id="hook_intro" checked> 🖼 Chèn 0,5 giây <b>ảnh bìa sạch</b> mở đầu (chỉ có câu hook – TikTok/Reels lấy làm bìa)</label>
-          <div class="opt"><label>Câu hook</label><textarea id="hook_text" rows="2" maxlength="120" style="width:100%" placeholder="Ví dụ: 3 động tác giúp ngủ ngon hơn mỗi tối"></textarea></div>
-          <div class="opts" style="margin-top:10px">
+          <label class="switch" style="margin-bottom:4px"><input type="checkbox" id="hook_intro" checked> 🎬 Đoạn hook mở đầu riêng (làm ảnh bìa)</label>
+          <label class="switch" style="margin-bottom:8px"><input type="checkbox" id="hook_voice" checked> 🔊 Đọc câu hook bằng giọng Việt</label>
+          <div class="opt"><label>Nhãn đỏ</label><input type="text" id="hook_tag" maxlength="40" style="width:100%" placeholder="Ví dụ: 4 ĐỘNG TÁC VÀNG"></div>
+          <div class="opt"><label>Câu hook (2–3 dòng)</label><textarea id="hook_text" rows="3" maxlength="120" style="width:100%" placeholder="Mông lép, hông lõm?&#10;Chỉ cần 1 dây&#10;kháng lực!"></textarea></div>
+          <div class="muted" style="margin:-4px 0 6px;font-size:12px">Để trống: Claude tự viết.</div>
+          <div class="opts" id="hkStyle" style="margin-top:10px">
             <div class="opt"><label>Kiểu chữ</label><select id="hook_preset"></select></div>
             <div class="opt"><label>Phông chữ</label><select id="hook_font"></select></div>
             <div class="opt"><label>Nền</label><select id="hook_bg_mode"><option value="preset">Theo kiểu chữ</option><option value="none">Không nền</option><option value="color">Màu nền ▸</option></select></div>
@@ -403,8 +409,8 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:4px 16px 28px
           </div>
         </div>
       </div>
-      <div class="note">🎯 <b>Che chữ có sẵn</b>: tool tự tìm khung chữ (tiêu đề) hiện trong những giây đầu, đặt câu hook đè đúng chỗ đó và nền câu hook phủ kín chữ cũ; hết số giây hook thì chữ Việt dịch hiện lại. Không có chữ nào ở giây đầu thì câu hook nằm giữa màn hình. Nên chọn kiểu chữ <b>có nền</b> để che kín.</div>
-      <div class="note">Câu hook in thẳng vào video khi bấm <b>Bắt đầu chuyển đổi</b> (và khi xuất lại). Chưa có ý tưởng? Sau khi xuất, bấm <b>✨ Viết nội dung đăng</b> để AI gợi ý câu hook, rồi chép vào đây.</div>
+      
+      
     </div>
       </div>
       <div class="tabpane" data-pane="qual">
@@ -419,8 +425,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:4px 16px 28px
       <label class="switch"><input type="checkbox" id="upscale" checked> Nâng lên Full HD 1080p nếu video gốc nhỏ hơn</label>
       <label class="switch"><input type="checkbox" id="loudnorm" checked> Chuẩn hoá âm thanh (-14 LUFS, stereo 48 kHz)</label>
     </div>
-    <div class="note">Video xuất H.264 High Profile, giữ đúng tốc độ khung hình và màu của video gốc, âm thanh AAC 256 kbps —
-      đúng khuyến nghị đăng TikTok / Facebook Reels (dọc 1080×1920). Tool luôn tải bản có độ phân giải cao nhất từ Xiaohongshu.</div>
+    
   
       </div>
         <button class="btn primary big" id="goBottom" style="margin-top:16px">🚀 Bắt đầu chuyển đổi</button>
@@ -507,11 +512,11 @@ let selChannel = "general";
 const CHANNELS = {
   sport: {voice: "edge:nu-review", bg: "#193453", tc: "#FFFFFF", accent: "#FFD66B", op: 0.8,
           label: {bg: "#FFFFFF", op: 0.9, tc: "#193453"}, hookBg: "#FFCC00", hookTc: "#111111", logo: "cung-tap-yoga-tron", speed: 1.25,
-          note: "Thể thao: giọng năng động, phụ đề nền xanh navy #193453 (80%), tiêu đề chữ vàng #FFD66B, nội dung chữ trắng; nhãn ngắn nền trắng (90%) chữ navy; câu hook nền vàng, logo Cùng Tập Yoga góc trên trái, dịch đúng thuật ngữ tập luyện (cơ lõi, giãn cơ, hiệp…)."},
-  wellness: {voice: "edge:hoaimy", bg: "#F4E8D5", tc: "#111111", preset: "white_box", op: 0.9, hookBg: "#CC3333", logo: "thao-moc-duong-sinh", speed: 1.25,
-          note: "Dưỡng sinh: giọng nữ ấm áp Hoài My, chữ dựng giống kênh Thể thao, khung nền màu kem #F4E8D5 (đậm 90%), câu hook nền đỏ, logo Thảo Mộc Dưỡng Sinh góc trên trái, dịch đúng tên vị thuốc (kỷ tử, hoàng kỳ, trần bì…)."},
+          note: "Thể thao: nền navy, tiêu đề vàng, nhãn nền trắng, logo Cùng Tập Yoga."},
+  wellness: {voice: "edge:hoaimy", bg: "#F4E8D5", tc: "#4A2C18", accent: "#B23426", op: 0.88, hookBg: "#CC3333", logo: "thao-moc-duong-sinh", speed: 1.25,
+          note: "Dưỡng sinh: nền kem, chữ nâu, nhấn đỏ gạch, giọng Hoài My, logo Thảo Mộc Dưỡng Sinh."},
   food: {voice: "edge:nu-tre", bg: "#F59E0B", tc: "#FFFFFF", logo: "", speed: 1.25,
-          note: "Món ngon: giọng tươi vui, chữ nền vàng cam, logo/chữ ký góc trên trái, dịch đúng tên gia vị và mức lửa (dầu hào, lửa nhỏ…)."},
+          note: "Món ngon: nền vàng cam, giọng tươi vui."},
 };
 function applyChannel(ch, full) {
   selChannel = CHANNELS[ch] ? ch : "general";
@@ -747,7 +752,7 @@ async function logoInit() {
     $("#lgFile").value = "";
   };
 }
-const HK_KEYS = ["hook_text","hook_preset","hook_font","hook_bg_mode","hook_bg_color","hook_text_color","hook_position","hook_size","hook_seconds"];
+const HK_KEYS = ["hook_text","hook_tag","hook_preset","hook_font","hook_bg_mode","hook_bg_color","hook_text_color","hook_position","hook_size","hook_seconds"];
 function hookParams() {
   const o = {hook_enabled: $("#hook_enabled").checked};
   HK_KEYS.forEach(k => o[k] = $("#"+k).value);
@@ -755,6 +760,7 @@ function hookParams() {
   o.hook_bg_color = o.hook_bg_mode === "color" ? o.hook_bg_color.toUpperCase() : "";
   o.hook_text_color = $("#hook_tc_on").checked ? o.hook_text_color.toUpperCase() : "";
   o.hook_intro = $("#hook_intro").checked;
+  o.hook_voice = $("#hook_voice").checked;
   return o;
 }
 function hookPreview() {
@@ -762,7 +768,16 @@ function hookPreview() {
   try { localStorage.setItem("hook", JSON.stringify({...o, hook_bg_color_raw: $("#hook_bg_color").value, hook_tc_raw: $("#hook_text_color").value, hook_tc_on: $("#hook_tc_on").checked})); } catch {}
   $("#hkBox").classList.toggle("off", !o.hook_enabled);
   $("#hksv").textContent = Math.round(o.hook_size / 0.075 * 100) + "%"; $("#hksec").textContent = o.hook_seconds;
-  const img = $("#hkImg");
+  const clip = $("#hkClip"), img = $("#hkImg");
+  $("#hkStyle").style.display = o.hook_intro ? "none" : "";
+  if (o.hook_intro) {   // đoạn hook mở đầu: nhãn đỏ + các dòng chữ lớn viền đen (dòng 1 trắng, sau vàng)
+    const rows = (o.hook_text.trim() || "Mông lép, hông lõm?\nChỉ cần 1 dây\nkháng lực!").split("\n").filter(x => x.trim()).slice(0, 3);
+    clip.innerHTML = (o.hook_tag.trim() ? `<div class="tg">${esc(o.hook_tag.trim())}</div>` : "")
+      + rows.map((r, i) => `<div class="ln${i === 0 && rows.length > 1 ? " w" : ""}">${esc(r)}</div>`).join("");
+    clip.style.display = "flex"; img.style.display = "none";
+    return;
+  }
+  clip.style.display = "none";
   clearTimeout(img._t);
   img._t = setTimeout(() => { img.src = "/api/text/preview?" + qs({preset: o.hook_preset, font: o.hook_font, text: o.hook_text.trim() || "Câu hook của bạn",
     size: 72, bg_mode: o.hook_bg_mode, bg_color: o.hook_bg_color, text_color: o.hook_text_color}); }, 200);
@@ -784,8 +799,9 @@ function hookInit() {
     if (s.hook_bg_color_raw) $("#hook_bg_color").value = s.hook_bg_color_raw;
     if (s.hook_tc_raw) $("#hook_text_color").value = s.hook_tc_raw;
     $("#hook_tc_on").checked = !!s.hook_tc_on; $("#hook_enabled").checked = !!s.hook_enabled;
-    if (s.hook_intro === false) $("#hook_intro").checked = false; } catch {}
-  ["hook_enabled","hook_tc_on","hook_intro",...HK_KEYS].forEach(k => { $("#"+k).addEventListener("input", hookPreview); $("#"+k).addEventListener("change", hookPreview); });
+    if (s.hook_intro === false) $("#hook_intro").checked = false;
+    if (s.hook_voice === false) $("#hook_voice").checked = false; } catch {}
+  ["hook_enabled","hook_tc_on","hook_intro","hook_voice",...HK_KEYS].forEach(k => { $("#"+k).addEventListener("input", hookPreview); $("#"+k).addEventListener("change", hookPreview); });
   $("#hook_text").addEventListener("input", () => { if ($("#hook_text").value.trim()) $("#hook_enabled").checked = true; });
   $("#hook_bg_color").addEventListener("input", () => { $("#hook_bg_mode").value = "color"; hookPreview(); });
   $("#hook_text_color").addEventListener("input", () => { $("#hook_tc_on").checked = true; hookPreview(); });
@@ -982,8 +998,8 @@ function reviewHtml(j, mode) {
   }
   return `<div class="cap" style="margin-top:10px" id="rvBox" data-id="${j.id}" data-mode="${again ? "rerender" : "review"}">
     <h4>${again ? "Chỉnh từng dòng chữ & xuất lại" : "Chọn & chỉnh từng đoạn chữ"} <span class="muted">${items.length} dòng</span></h4>
-    ${again ? '<div class="muted" style="margin-bottom:4px">🪝 Câu hook, 🏷 logo và ✍ chữ ký khi xuất lại lấy theo phần <b>⚙ Cài đặt</b> hiện tại.</div>' : ""}
-    <div class="muted">Tick = dịch & thay chữ Việt · Bỏ tick = giữ nguyên chữ gốc. Mỗi đoạn chỉnh được bản dịch, kiểu chữ, màu nền, màu chữ riêng.</div>
+    
+    <div class="muted">Bỏ tick = giữ chữ gốc.</div>
     <div class="rvall">
       <div class="label" style="margin-bottom:6px">🎨 Chỉnh cho tất cả đoạn (đổi ở đây là áp cho toàn video)</div>
       ${rvStyleCtl("all", base)}
@@ -1140,7 +1156,7 @@ function resultHtml(j) {
     <div class="row" style="margin-top:8px"><a class="btn primary small" href="${f(j.result)}?download=1">⬇ Tải video${j.result_size ? ` (${(j.result_size / 1048576).toFixed(1)} MB)` : ""}</a>
     <a class="btn small" href="${f(j.srt)}?download=1">⬇ Phụ đề .srt</a>
 </div>
-    <div class="muted" style="margin-top:6px">Hãy tải bằng nút <b>⬇ Tải video</b> (không dùng menu tải của khung phát video). Tải xong, kiểm tra dung lượng file đúng như số MB ghi trên nút; nhỏ hơn là bị đứt mạng giữa chừng, bấm tải lại.</div>
+    
     <div class="cap" style="margin-top:10px">
       <h4>✨ Viết nội dung đăng TikTok / Facebook (hook + caption ngắn + hashtag)</h4>
       <div class="opts">
@@ -1160,7 +1176,7 @@ function resultHtml(j) {
     j.transcript.map(t => `<div><span class="zh">${esc(t.zh)}</span><br>${esc(t.vi)}</div>`).join("")}</div></details>`;
   if (j.screen_items?.length) h += `<div class="cap"><h4>🔤 Chữ trên hình (${j.screen_items.length} dòng)
       <button class="btn small primary" data-rerender="${j.id}">🎨 Chỉnh từng dòng chữ & xuất lại</button></h4>
-      <div class="muted">Đổi bản dịch, phông chữ, kiểu chữ, màu nền, màu chữ cho từng dòng rồi xuất lại nhanh (không xử lý lại từ đầu).</div>
+      
       <div id="rerenderBox"></div></div>`;
   else if (j.screen_texts?.length) h += `<details><summary>Chữ trên hình (${j.screen_texts.length})</summary><div class="tr">${
     j.screen_texts.map(t => `<div><span class="zh">${esc(t.zh)}</span><br>${esc(t.vi)}</div>`).join("")}</div></details>`;
