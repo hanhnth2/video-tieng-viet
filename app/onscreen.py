@@ -66,7 +66,16 @@ def ocr_frame(frame, min_conf):
             qh = float(np.hypot(p3[0] - p0[0], p3[1] - p0[1])) / sc
         except Exception:  # noqa: BLE001
             ang, qh = 0.0, box[3] - box[1]
-        raw.append({"box": box, "text": text, "conf": conf, "wm": bool(WM_RE.search(text)), "angle": ang, "qh": qh})
+        d = {"box": box, "text": text, "conf": conf, "wm": bool(WM_RE.search(text)), "angle": ang, "qh": qh}
+        bw, bh = box[2] - box[0], box[3] - box[1]
+        n_ch = len(CJK.findall(text))
+        if n_ch >= 2 and bh > 1.6 * bw:
+            # chữ xếp dọc: cỡ chữ thật = 1 ô chữ, không phải cả chiều cao cột (tránh vẽ chữ Việt khổng lồ)
+            ch = min(bw, bh / n_ch)
+            d.update(vertical=True, ch=ch)
+            if bw > 1.5 * (bh / n_ch) or ch < 0.045 * W:
+                d["fine"] = True   # nhiều cột chữ li ti (dòng cảnh báo/chú thích dọc mép) -> chỉ xoá, không dịch
+        raw.append(d)
     # dòng chỉ có số (ID tài khoản) nằm sát watermark -> cũng là watermark
     wms = [d for d in raw if d["wm"]]
     for d in raw:
@@ -119,6 +128,8 @@ def _can_merge(a, b):
     """Hai khối chữ có thuộc cùng một đoạn không (cùng hàng, chồng lên nhau, hoặc dòng liền kề)."""
     if a["wm"] != b["wm"] or a.get("red") or b.get("red"):
         return False
+    if a.get("vertical") != b.get("vertical") or a.get("fine") != b.get("fine"):
+        return False
     ha, hb = a["line_h"], b["line_h"]
     if not 0.55 < ha / hb < 1.8:
         return False
@@ -136,7 +147,9 @@ def _can_merge(a, b):
     small = min((A[2] - A[0]) * (A[3] - A[1]), (B[2] - B[0]) * (B[3] - B[1]))
     if small > 0 and inter / small > 0.3:
         return True
-    # 3) dòng trên - dòng dưới của cùng một đoạn
+    # 3) dòng trên - dòng dưới của cùng một đoạn (khác màu chữ -> 2 đoạn riêng, vd tiêu đề vàng + tên bài tập trắng)
+    if _color_far(a, b):
+        return False
     top, bot = (A, B) if A[1] <= B[1] else (B, A)
     vgap = bot[1] - top[3]
     if -0.4 * H <= vgap <= 0.9 * H:
@@ -145,6 +158,11 @@ def _can_merge(a, b):
         if a["wm"] and x_ov > -2 * H:
             return True
     return False
+
+
+def _color_far(a, b):
+    fa, fb = a.get("fg"), b.get("fg")
+    return fa is not None and fb is not None and sum(abs(int(x) - int(y)) for x, y in zip(fa, fb)) > 120
 
 
 def _join_parts(parts):
@@ -171,9 +189,10 @@ def _join_parts(parts):
 def merge_blocks(dets):
     blocks = []
     for d in dets:
-        h = max(1.0, d["box"][3] - d["box"][1])
+        h = max(1.0, d.get("ch") or (d["box"][3] - d["box"][1]))
         blocks.append({"box": list(d["box"]), "parts": [d], "hs": [h], "line_h": h, "conf": d["conf"],
-                       "wm": d["wm"], "red": d.get("red", False)})
+                       "wm": d["wm"], "red": d.get("red", False), "fg": d.get("fg"),
+                       "vertical": d.get("vertical", False), "fine": d.get("fine", False)})
     merged = True
     while merged:  # gộp lặp lại đến khi không còn cặp nào gộp được
         merged = False
@@ -194,6 +213,8 @@ def merge_blocks(dets):
                 break
     for b in blocks:
         b["text"], b["n"] = _join_parts(b["parts"])
+        if b["vertical"]:
+            b["n"] = 1
         b["angle"] = max((abs(p.get("angle", 0.0)) for p in b["parts"]), default=0.0)
         if b.get("red"):
             b["text"] = "#redlogo"
@@ -242,6 +263,9 @@ def update_tracks(tracks, active, si, t, blocks, frame):
             iou = box_iou(tr["last_box"], b["box"])
             sim = 1.0 if b["wm"] else difflib.SequenceMatcher(None, tr["last_text"], b["text"]).ratio()
             ok = iou >= 0.2 and sim >= 0.4
+            if ok and not b["wm"] and sim < 0.75 and min(len(tr["last_text"]), len(b["text"])) >= 3 \
+                    and len(tr["texts"]) >= 2 and tr["texts"][-1] == tr["texts"][-2]:
+                ok = False   # chữ ở đúng chỗ cũ nhưng nội dung đã đổi (vd tên bài tập mới) -> đoạn chữ mới
             if not ok and not b["wm"] and sim >= 0.75:
                 # chữ gần như giống hệt nhưng khung đổi cỡ/vị trí (hiệu ứng zoom, chuyển cảnh) -> vẫn là cùng đoạn
                 lb = tr["last_box"]
@@ -258,6 +282,7 @@ def update_tracks(tracks, active, si, t, blocks, frame):
         best["obs"].append((t, list(b["box"]), b["line_h"], b["n"], b["conf"]))
         best.setdefault("angles", []).append(b.get("angle", 0.0))
         best["texts"].append(b["text"])
+        best.setdefault("flags", []).append((b.get("vertical", False), b.get("fine", False)))
         best["last_box"], best["last_text"], best["last_i"] = b["box"], b["text"], si
         if len(best["obs"]) in (1, 2):
             best["style"] = estimate_style(frame, b["box"])
@@ -335,6 +360,9 @@ def analyze(video: Path, opts, log=print):
                     n_skipped += 1
                 else:
                     dets = ocr_frame(frame, opts.min_ocr_conf)
+                    for d in dets:
+                        if not d["wm"]:
+                            d["fg"] = estimate_style(frame, d["box"])["color"]
                     last_small, last_dets, skip_run = small.astype(np.int16), [dict(d) for d in dets], 0
                 if not opts.replace_text:
                     dets = [d for d in dets if d["wm"]]
@@ -409,8 +437,15 @@ def analyze(video: Path, opts, log=print):
         cx = (boxes[:, 0] + boxes[:, 2]) / 2
         cy = (boxes[:, 1] + boxes[:, 3]) / 2
         tr["static"] = bool(np.ptp(cx) < 0.3 * tr["line_h"] and np.ptp(cy) < 0.3 * tr["line_h"])
+        fl = tr.pop("flags", [])
+        tr["vertical"] = sum(f[0] for f in fl) * 2 > len(fl)
+        tr["fine"] = sum(f[1] for f in fl) * 2 > len(fl)
         if not tr["wm"]:
             tr["kind"], tr["score"], tr["why"] = classify_text(tr, W, H)
+            if tr["fine"]:
+                # chữ li ti (cảnh báo, chú thích): OCR hay đọc sai -> dịch ra câu vô nghĩa. Chỉ xoá đi cho sạch.
+                tr["erase_only"] = True
+                tr["why"] = tr["why"] + ["chữ li ti nhiều cột → chỉ xoá, không dịch"]
         final.append(tr)
 
     _unify_kinds(final)
@@ -635,6 +670,14 @@ def cover_watermark(frame, box, line_h, cache=None):
 
 
 # ======================= Vẽ chữ Việt =======================
+def _accent_text(tr):
+    """Chữ gốc có màu (vàng, đỏ, hồng...) = tiêu đề/điểm nhấn; trắng, xám, đen = chữ thường."""
+    c = (tr.get("style") or {}).get("color")
+    if c is None:
+        return False
+    return int(max(c)) - int(min(c)) > 70
+
+
 def make_sprite(text, tr, W, opts):
     """Vẽ chữ Việt theo kiểu chữ + font người dùng chọn (textstyle)."""
     from . import textstyle
@@ -650,6 +693,10 @@ def make_sprite(text, tr, W, opts):
         if opts.bg_mode == "color" or (opts.bg_mode == "preset" and (opts.bg_color or opts.bg_opacity > 0)):
             st.update(bg="round", bg_color=opts.bg_color or "#000000",
                       bg_alpha=opts.bg_opacity if opts.bg_opacity >= 0 else 1.0)
+    elif opts.text_preset == "mau_capcut" and not _accent_text(tr):
+        # chữ gốc trắng/đen -> khung trắng chữ đen (giữ nguyên, không theo màu nhấn của kênh)
+        st = textstyle.resolve_style("white_box", "", "", "", opts.bg_opacity,
+                                     "none" if opts.bg_mode == "none" else "preset")
     else:
         st = textstyle.resolve_style(opts.text_preset, opts.text_color, opts.bg_color, opts.stroke_color,
                                      opts.bg_opacity, opts.bg_mode)
@@ -657,6 +704,19 @@ def make_sprite(text, tr, W, opts):
         st["bg"] = "none"
     has_bg = st.get("bg", "none") != "none"
     max_lines = max(2, tr["n"] + 1)
+    if tr.get("vertical"):
+        # chữ Trung xếp dọc -> chữ Việt viết ngang rồi xoay 90° cho nằm dọc đúng cột cũ (như cách dựng tay),
+        # cỡ chữ theo bề ngang cột, không phóng to che người
+        k = min(2.5, max(0.4, float(getattr(opts, "text_size", 1.0) or 1.0)))
+        if opts.fit_mode == "fit":
+            st.update(textstyle.COMPACT_PAD)
+        bw, bh = tr["ref"][2] - tr["ref"][0], tr["ref"][3] - tr["ref"][1]
+        size0 = max(10, int(min(bw * 0.7, W * 0.08) * k))
+        font, size, lines = textstyle.fit_text(text, opts.font, size0, max(bh * 1.5, bw * 3), 2, st,
+                                               max_h=bw * 2.2 * k, min_scale=0.5)
+        img = textstyle.render_text(lines, font, size, st).rotate(-90, expand=True)
+        arr = np.array(img)
+        return arr[..., [2, 1, 0]].astype(np.float32), arr[..., 3:4].astype(np.float32) / 255.0
     k = min(2.5, max(0.4, float(getattr(opts, "text_size", 1.0) or 1.0)))   # cỡ chữ riêng của dòng này
     if abs(k - 1.0) > 1e-3:
         # phóng to / thu nhỏ cả cỡ chữ lẫn khung giới hạn quanh chữ gốc
@@ -672,11 +732,13 @@ def make_sprite(text, tr, W, opts):
         h1 = box_h * 1.35 + 2 * int(size0 * textstyle.COMPACT_PAD["pady"])
         font, size, lines = textstyle.fit_text(text, opts.font, size0, max_w, tr["n"], st, h1, min_scale=0.6)
         bw, bh = textstyle.block_size(lines, font, size, st)
-        if len(lines) > tr["n"] or bh > h1 or bw > max_w * 1.02:
-            # 2) không vừa thì cho thêm 1 dòng, vẫn giới hạn chiều cao
+        if len(lines) > tr["n"] or bh > h1 or bw > max_w * 1.02 or size < size0 * 0.8:
+            # 2) không vừa (hoặc phải thu chữ nhỏ quá) thì cho thêm 1 dòng, vẫn giới hạn chiều cao;
+            #    chọn cách nào cho chữ to, dễ đọc hơn
             max_h = max(box_h * 1.3, tr["line_h"] * 2.3)
-            font, size, lines = textstyle.fit_text(text, opts.font, size0, max_w, max_lines, st, max_h,
-                                                   min_scale=0.42)
+            f2, s2, l2 = textstyle.fit_text(text, opts.font, size0, max_w, max_lines, st, max_h, min_scale=0.42)
+            if len(lines) > tr["n"] or bh > h1 or bw > max_w * 1.02 or s2 > size * 1.1:
+                font, size, lines = f2, s2, l2
         min_w = min_h = 0
     else:
         size0 = max(8, int(tr["line_h"] * opts.font_scale))
@@ -688,6 +750,20 @@ def make_sprite(text, tr, W, opts):
     img = textstyle.render_text(lines, font, size, st, min_w, min_h)
     arr = np.array(img)
     return arr[..., [2, 1, 0]].astype(np.float32), arr[..., 3:4].astype(np.float32) / 255.0
+
+
+def _free_spot(frame, spr, cx, cy, placed):
+    """Chỗ đặt khung chữ: đúng chỗ chữ gốc; nếu chạm khung đã vẽ thì xê dịch lên/xuống một chút cho khỏi đè."""
+    r = sprite_rect(frame, spr, cx, cy)
+    if not any(_rect_overlap(r, q) > 0.03 for q in placed):
+        return cx, cy
+    h = spr[1].shape[0]
+    for f in (0.25, -0.25, 0.5, -0.5, 0.75, -0.75):
+        c2 = (cx, cy + f * h)
+        r2 = sprite_rect(frame, spr, *c2)
+        if not any(_rect_overlap(r2, q) > 0.03 for q in placed):
+            return c2
+    return (cx, cy) if not any(_rect_overlap(r, q) > 0.25 for q in placed) else None
 
 
 def sprite_rect(frame, spr, cx, cy):
@@ -847,13 +923,15 @@ def render(video: Path, audio: Path, info, opts, out: Path, log=print, signature
                     (tr, bx) for tr, bx in zip(act, boxes)
                     if not tr["wm"] and tr.get("sprite") is not None and not tr.get("absorbed")
                     and not (hid and id(tr) in hid)]
-                draw.sort(key=lambda p: -p[0]["sprite"][1].size)   # khung to vẽ trước, được ưu tiên
+                # đoạn chắc chắn là chữ chèn (tiêu đề, phụ đề) vẽ trước, được ưu tiên; cùng điểm thì khung to trước
+                draw.sort(key=lambda p: (-p[0].get("score", 0), -p[0]["sprite"][1].size))
                 for tr, bx in draw:
-                    r = sprite_rect(frame, tr["sprite"], (bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2)
-                    if any(_rect_overlap(r, q) > 0.25 for q in placed):
-                        continue   # sẽ đè lên chữ khác -> bỏ qua
-                    overlay(frame, tr["sprite"], (bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2)
-                    placed.append(r)
+                    cx, cy = (bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2
+                    pos = _free_spot(frame, tr["sprite"], cx, cy, placed)
+                    if pos is None:
+                        continue   # không còn chỗ trống, sẽ đè lên chữ khác -> bỏ qua
+                    overlay(frame, tr["sprite"], *pos)
+                    placed.append(sprite_rect(frame, tr["sprite"], *pos))
                 if signature is not None:
                     signature.draw(frame, t)
                 proc.stdin.write(frame.tobytes())

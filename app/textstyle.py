@@ -40,6 +40,7 @@ FONTS = {
     "quicksand": ("Quicksand", "Tròn / dễ thương", "ofl/quicksand/Quicksand[wght].ttf", 700),
     "comfortaa": ("Comfortaa", "Tròn / dễ thương", "ofl/comfortaa/Comfortaa[wght].ttf", 700),
     "itim": ("Itim", "Tròn / dễ thương", "ofl/itim/Itim-Regular.ttf", None),
+    "roboto_cond": ("Roboto Condensed", "Tiêu đề", "ofl/roboto/Roboto[wdth,wght].ttf", (700, 75)),
     "oswald": ("Oswald", "Tiêu đề", "ofl/oswald/Oswald[wght].ttf", 700),
     "anton": ("Anton", "Tiêu đề", "ofl/anton/Anton-Regular.ttf", None),
     "bangers": ("Bangers", "Tiêu đề", "ofl/bangers/Bangers-Regular.ttf", None),
@@ -62,6 +63,10 @@ FONTS = {
 #  shadow: (màu, lệch x, lệch y, độ nhoè, độ đậm) | glow: (màu, bán kính)
 #  bg: none | rect | round | pill  + bg_color, bg_alpha
 PRESETS = {
+    # Như video bạn dựng tay: chữ gốc có màu (tiêu đề) -> khung vàng chữ đen viền trắng mảnh;
+    # chữ gốc trắng/đen (phụ đề, nhãn) -> khung trắng chữ đen. Màu nền chọn tay chỉ đổi khung "màu nhấn".
+    "mau_capcut": {"name": "Như video mẫu (vàng + trắng)", "fg": "#111111", "bg": "round", "bg_color": "#F5C800",
+                   "stroke": ("#FFFFFF", 0.05)},
     "yellow_box": {"name": "Khung vàng", "fg": "#000000", "bg": "round", "bg_color": "#F4C710"},
     "white_box": {"name": "Khung trắng", "fg": "#111111", "bg": "round", "bg_color": "#FFFFFF"},
     "black_box": {"name": "Khung đen mờ", "fg": "#FFFFFF", "bg": "round", "bg_color": "#000000", "bg_alpha": 0.65},
@@ -150,8 +155,13 @@ def load_font(font_id: str, size: int):
     if weight:
         try:
             axes = f.get_variation_axes()
-            vals = [max(a["minimum"], min(a["maximum"], weight)) if a["name"] in (b"Weight", "Weight")
-                    else a["default"] for a in axes]
+            wght, wdth = weight if isinstance(weight, tuple) else (weight, None)
+            want = {"Weight": wght, "Width": wdth}
+            vals = []
+            for a in axes:
+                nm = a["name"].decode() if isinstance(a["name"], bytes) else a["name"]
+                v = want.get(nm)
+                vals.append(max(a["minimum"], min(a["maximum"], v)) if v is not None else a["default"])
             f.set_variation_by_axes(vals)
         except Exception:  # noqa: BLE001
             pass

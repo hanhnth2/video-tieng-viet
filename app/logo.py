@@ -79,6 +79,19 @@ class Logo:
         self.bgr = arr[..., [2, 1, 0]].astype(np.float32)
         self.a = arr[..., 3:4].astype(np.float32) / 255.0
         self.h, self.w = self.a.shape[:2]
+        self._place()
+
+    def resize(self, k):
+        """Thu nhỏ logo (k < 1) để không đè lên chữ của video."""
+        import cv2
+        w, h = max(8, int(self.w * k)), max(8, int(self.h * k))
+        self.bgr = cv2.resize(self.bgr, (w, h), interpolation=cv2.INTER_AREA)
+        self.a = cv2.resize(self.a, (w, h), interpolation=cv2.INTER_AREA)[..., None]
+        self.h, self.w = h, w
+        self._place()
+
+    def _place(self):
+        W, H = self.W, self.H
         m = int(min(W, H) * 0.035)
         x = {"left": m, "center": (W - self.w) // 2, "right": W - self.w - m}
         y = {"top": m, "center": (H - self.h) // 2, "bottom": H - self.h - m}

@@ -155,6 +155,7 @@ def process(job, opts: JobOptions):
     review = opts.review_text and bool(cand)
     # khi duyệt: dịch cả chữ bị loại để bạn xem và chọn lại
     text_tracks = cand if review else [t for t in cand if not t.get("skip")]
+    text_tracks = [t for t in text_tracks if not t.get("erase_only")]   # chữ li ti chỉ xoá, khỏi dịch
     screen_texts = list(dict.fromkeys(t["text"] for t in text_tracks))
     all_zh = [s[2] for s in segs] + screen_texts
     all_types = ["speech"] * len(segs) + ["screen"] * len(screen_texts)
