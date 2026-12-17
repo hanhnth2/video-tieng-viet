@@ -693,6 +693,10 @@ def make_sprite(text, tr, W, opts):
         if opts.bg_mode == "color" or (opts.bg_mode == "preset" and (opts.bg_color or opts.bg_opacity > 0)):
             st.update(bg="rect", bg_color=opts.bg_color or "#000000",
                       bg_alpha=opts.bg_opacity if opts.bg_opacity >= 0 else 1.0)
+    elif opts.text_preset == "mau_capcut" and getattr(opts, "accent_color", ""):
+        # nền chung cho mọi khung (vd kênh Thể thao: nền đen trong), chữ chính 1 màu, chữ nhấn (tiêu đề có màu) màu khác
+        col = opts.accent_color if _accent_text(tr) else (opts.text_color or "#FFFFFF")
+        st = textstyle.resolve_style("mau_capcut", col, opts.bg_color, opts.stroke_color, opts.bg_opacity, opts.bg_mode)
     elif opts.text_preset == "mau_capcut" and not _accent_text(tr):
         # chữ gốc trắng/đen -> khung trắng chữ đen (giữ nguyên, không theo màu nhấn của kênh)
         st = textstyle.resolve_style("white_box", "", "", "", opts.bg_opacity,

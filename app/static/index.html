@@ -505,8 +505,8 @@ function collectOptions() {
 // ---------- 📺 Chủ đề kênh: preset 1 chạm ----------
 let selChannel = "general";
 const CHANNELS = {
-  sport: {voice: "edge:nu-review", bg: "#FFCC00", tc: "#111111", logo: "cung-tap-yoga-tron", speed: 1.25,
-          note: "Thể thao: giọng năng động, chữ nền vàng, logo Cùng Tập Yoga góc trên trái, dịch đúng thuật ngữ tập luyện (cơ lõi, giãn cơ, hiệp…)."},
+  sport: {voice: "edge:nu-review", bg: "#202522", tc: "#FFFFFF", accent: "#B9F36B", op: 0.8, hookBg: "#FFCC00", hookTc: "#111111", logo: "cung-tap-yoga-tron", speed: 1.25,
+          note: "Thể thao: giọng năng động, phụ đề nền đen #202522 trong 80%, chữ trắng, chữ nhấn xanh neon #B9F36B, câu hook nền vàng, logo Cùng Tập Yoga góc trên trái, dịch đúng thuật ngữ tập luyện (cơ lõi, giãn cơ, hiệp…)."},
   wellness: {voice: "edge:hoaimy", bg: "#F4E8D5", tc: "#111111", preset: "white_box", op: 0.9, hookBg: "#CC3333", logo: "thao-moc-duong-sinh", speed: 1.25,
           note: "Dưỡng sinh: giọng nữ ấm áp Hoài My, chữ dựng giống kênh Thể thao, khung nền màu kem #F4E8D5 (đậm 90%), câu hook nền đỏ, logo Thảo Mộc Dưỡng Sinh góc trên trái, dịch đúng tên vị thuốc (kỷ tử, hoàng kỳ, trần bì…)."},
   food: {voice: "edge:nu-tre", bg: "#F59E0B", tc: "#FFFFFF", logo: "", speed: 1.25,
@@ -538,7 +538,7 @@ function applyChannel(ch, full) {
   $("#logo_pos").value = "top-left"; logoPreview();
   $("#wm_position").value = "top-left"; $("#wm_effect").value = "static"; wmPreview();
   $("#hook_bg_mode").value = "color"; $("#hook_bg_color").value = c.hookBg || c.bg;
-  $("#hook_tc_on").checked = true; $("#hook_text_color").value = c.tc; hookPreview();
+  $("#hook_tc_on").checked = true; $("#hook_text_color").value = c.hookTc || c.tc; hookPreview();
 }
 function channelInit() {
   $("#chSeg").querySelectorAll("button").forEach(b => b.onclick = () => applyChannel(b.dataset.v, true));
@@ -575,6 +575,8 @@ function styleParams() {
   if (bgMode === "color") o.bg_color = $("#bg_color").value.toUpperCase();
   document.querySelectorAll("[data-c]").forEach(cb => { if (cb.checked) o[cb.dataset.c] = $("#" + cb.dataset.c).value.toUpperCase(); });
   if ($("#bgop_on").checked) o.bg_opacity = parseFloat($("#bg_opacity").value);
+  const ch = CHANNELS[selChannel];
+  o.accent_color = (ch && ch.accent && selPreset === "mau_capcut") ? ch.accent : "";
   return o;
 }
 const qs = o => Object.entries(o).map(([k,v]) => k + "=" + encodeURIComponent(v)).join("&");

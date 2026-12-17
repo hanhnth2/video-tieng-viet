@@ -71,6 +71,7 @@ class JobOptions:
     text_color: str = ""             # "" = theo kiểu chữ
     bg_color: str = ""
     stroke_color: str = ""
+    accent_color: str = ""           # màu "chữ nhấn" (chữ gốc có màu: tiêu đề...) khi dùng kiểu "Như video mẫu"
     bg_opacity: float = -1.0         # -1 = theo kiểu chữ, 0..1
     bg_mode: str = "preset"          # preset | none (không nền) | color (nền màu bg_color)
     fit_mode: str = "fit"            # fit = khung vừa chữ gốc, không che hình | large = to, dễ đọc
