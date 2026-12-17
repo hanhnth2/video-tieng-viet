@@ -201,6 +201,11 @@ def resolve_style(preset, text_color="", bg_color="", stroke_color="", bg_opacit
     if text_color:
         st["fg"] = text_color
         st.pop("grad", None)
+        if st.get("stroke") and not stroke_color:
+            # viền cùng tông với chữ (vd chữ trắng viền trắng) -> đổi viền sang màu tương phản cho rõ chữ
+            lum = lambda h: (lambda r, g, b: 0.299 * r + 0.587 * g + 0.114 * b)(*_hex(h))
+            if abs(lum(text_color) - lum(st["stroke"][0])) < 100:
+                st["stroke"] = ("#000000" if lum(text_color) > 128 else "#FFFFFF", st["stroke"][1])
     if stroke_color:
         w = st.get("stroke", (None, 0.10))[1]
         st["stroke"] = (stroke_color, w)
