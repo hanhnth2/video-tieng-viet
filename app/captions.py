@@ -367,19 +367,8 @@ def _parse(raw):
 
 
 def _claude(prompt):
-    import anthropic
-    client = anthropic.Anthropic(api_key=config.ANTHROPIC_API_KEY)
-    msg = client.beta.messages.create(
-        model=config.CLAUDE_MODEL,
-        max_tokens=16000,
-        output_config={"effort": "medium"},
-        betas=["server-side-fallback-2026-07-01"],
-        fallbacks="default",
-        messages=[{"role": "user", "content": prompt}],
-    )
-    if msg.stop_reason == "refusal":
-        raise RuntimeError("Claude từ chối yêu cầu")
-    data = _parse("".join(b.text for b in msg.content if getattr(b, "type", "") == "text"))
+    from . import llm
+    data = _parse(llm.ask(prompt, effort="medium"))
     data["engine"] = "Claude"
     return data
 

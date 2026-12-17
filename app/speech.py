@@ -105,6 +105,75 @@ def transcribe(wav: Path, size: str, log=print):
 _cache_lock = threading.Lock()
 _CACHE_FILE = config.CACHE_DIR / "translations.json"
 
+# Quy tắc chung cho mọi kênh: ngôi xưng, độ dài câu, không dịch bừa tên thương hiệu.
+_BASE_RULES = """QUY TẮC BẮT BUỘC:
+1. Ngôi xưng: người nói xưng "mình"; gọi người xem là {you}. TUYỆT ĐỐI không dùng "tôi", "anh", "chị ấy", "cô ấy", "anh ấy", "ông", "bà" để chỉ người nói hoặc người xem, kể cả khi bản gốc dùng 我/你/她/他.
+2. Lời thoại (type="speech") sẽ được lồng tiếng: câu Việt ngắn gọn, tự nhiên như người Việt nói, độ dài gần bằng câu gốc để đọc kịp thời gian. Bỏ từ đệm thừa.
+3. Chữ trên hình (type="screen") là tiêu đề/phụ đề in lên video: rút gọn tối đa 6–8 chữ (tiếng), giữ ý chính, không dấu chấm cuối câu.
+4. Lời thoại và chữ trên hình nói về cùng một thứ thì dùng CÙNG một từ (thuật ngữ thống nhất trong cả video).
+5. Dùng đúng từ điển thuật ngữ bên dưới, không tự dịch khác.
+6. Tên thương hiệu (nồi, máy, gia vị, mỹ phẩm, cửa hàng...) không dịch từng chữ thành từ vô nghĩa (vd 幸福锅 KHÔNG dịch "nồi hạnh phúc", 莲花 KHÔNG dịch "Liên Hoa"): gọi theo loại sản phẩm ("cái nồi này", "loại gia vị này") hoặc giữ phiên âm Latinh.
+7. Không hứa hẹn chữa bệnh, giảm cân thần tốc, cam kết hiệu quả y tế; nói nhẹ nhàng ("hỗ trợ", "giúp cơ thể dễ chịu hơn").
+8. Không thêm, không bỏ câu; mỗi id trả đúng một bản dịch."""
+
+# Từ điển thuật ngữ: (mẫu tiếng Trung – có thể là biểu thức chính quy, tiếng Việt)
+CHANNEL_PROMPTS = {
+    "general": {
+        "name": "Tổng hợp",
+        "you": '"bạn" hoặc "mọi người"',
+        "prompt": "Kênh video ngắn tổng hợp (mẹo hay, đời sống). Giọng văn gần gũi, vui vẻ, rõ ràng.",
+        "glossary": [],
+    },
+    "sport": {
+        "name": "Thể thao (Yoga · Giãn cơ)",
+        "you": '"bạn" hoặc "mọi người"',
+        "prompt": ("Kênh Thể thao/Yoga/Giãn cơ. Giọng huấn luyện viên năng lượng, dứt khoát, khích lệ "
+                   "(\"cố lên nào\", \"giữ thêm chút nữa\"). Hướng dẫn động tác ngắn, rõ từng bước, đúng nhịp thở."),
+        "glossary": [
+            ("鲨鱼线", "cơ liên sườn"), ("巧克力腹肌", "cơ bụng săn chắc"), ("八块腹肌", "bụng 8 múi"),
+            ("代偿", "chịu lực thay"), ("核心", "cơ lõi"), ("拉伸", "giãn cơ"), ("深呼吸", "hít thở sâu"),
+            ("呼气", "thở ra"), ("吸气", "hít vào"), ("坚持", "giữ tư thế"), ("肩颈", "cổ vai gáy"),
+            ("骨盆", "khung chậu"), (r"(\d+)\s*组", r"\1 hiệp"),
+        ],
+    },
+    "wellness": {
+        "name": "Dưỡng sinh (Trà · Thực dưỡng)",
+        "you": '"chị em", "mọi người" hoặc "bạn"',
+        "prompt": ("Kênh Dưỡng sinh/Trà thảo mộc/Thực dưỡng. Giọng nữ ấm áp, nhẹ nhàng, chậm rãi như chia sẻ với "
+                   "chị em. Dùng đúng tên vị thuốc, thảo mộc theo cách gọi Đông y Việt Nam."),
+        "glossary": [
+            ("红枣", "táo đỏ"), ("枸杞", "kỷ tử"), ("黄芪", "hoàng kỳ"), ("麦冬", "mạch môn"), ("桂圆", "long nhãn"),
+            ("陈皮", "trần bì"), ("茯苓", "phục linh"), ("薏米", "ý dĩ"), ("黑豆", "đậu đen"), ("糙米", "gạo lứt"),
+            ("冰糖", "đường phèn"), ("香油", "dầu mè"), ("麻油", "dầu mè"), ("南杏仁", "hạnh nhân ngọt"),
+            ("祛湿", "trừ ẩm"), ("气血", "khí huyết"), ("脾胃", "tỳ vị"),
+        ],
+    },
+    "food": {
+        "name": "Món ngon (Nấu ăn · Đồ bếp)",
+        "you": '"mọi người" hoặc "bạn"',
+        "prompt": ("Kênh Món ngon/Nấu ăn/Đồ bếp. Giọng tươi vui, hào hứng, gợi cảm giác thèm ăn. Các bước nấu "
+                   "ngắn gọn, đúng tên nguyên liệu, gia vị và mức lửa."),
+        "glossary": [
+            ("香油", "dầu mè"), ("麻油", "dầu mè"), ("生抽", "nước tương nhạt"), ("老抽", "hắc xì dầu"),
+            ("蚝油", "dầu hào"), ("淀粉", "bột bắp"), ("料酒", "rượu nấu ăn"), ("冰糖", "đường phèn"),
+            ("小火", "lửa nhỏ"), ("中火", "lửa vừa"), ("大火", "lửa lớn"), ("上锅蒸", "cho vào nồi hấp"),
+            ("时间到", "hết giờ rồi"), ("你也试试吧", "bạn làm thử ngay nhé"),
+        ],
+    },
+}
+
+
+def _channel(channel: str) -> dict:
+    return CHANNEL_PROMPTS.get(channel or "general", CHANNEL_PROMPTS["general"])
+
+
+def apply_glossary(text: str, channel: str = "general") -> str:
+    """Thay sẵn thuật ngữ trong câu tiếng Trung (dùng khi dịch bằng Google – không hiểu ngữ cảnh)."""
+    gl = sorted(_channel(channel)["glossary"], key=lambda g: -len(g[0]))   # cụm dài thay trước (南杏仁 trước 杏仁)
+    for pat, vi in gl:
+        text = re.sub(pat, f" {vi} ", text)
+    return re.sub(r"\s{2,}", " ", text).strip()
+
 
 def _load_cache():
     try:
@@ -118,7 +187,7 @@ def _save_cache(c):
         _CACHE_FILE.write_text(json.dumps(c, ensure_ascii=False), encoding="utf-8")
 
 
-def translate_google(texts):
+def translate_google(texts, channel="general"):
     from deep_translator import GoogleTranslator, MyMemoryTranslator
     engines = [GoogleTranslator(source="zh-CN", target="vi")]
     try:
@@ -127,11 +196,15 @@ def translate_google(texts):
         pass
     out = []
     for t in texts:
+        src = apply_glossary(t, channel)
         res, err = None, None
+        if not CJK.search(src):   # cả câu đã là thuật ngữ trong từ điển
+            out.append(src)
+            continue
         for eng in engines:
             try:
-                r = eng.translate(t)
-                if r and r.strip() and (r.strip() != t.strip() or not CJK.search(t)):
+                r = eng.translate(src)
+                if r and r.strip() and (r.strip() != src.strip() or not CJK.search(src)):
                     res = r.strip()
                     break
             except Exception as e:  # noqa: BLE001
@@ -142,57 +215,66 @@ def translate_google(texts):
     return out
 
 
-def translate_claude(texts, context=""):
-    import anthropic
-    client = anthropic.Anthropic(api_key=config.ANTHROPIC_API_KEY)
-    prompt = (
-        "Bạn là biên dịch viên video mạng xã hội. Dịch các đoạn tiếng Trung sau sang tiếng Việt "
-        "tự nhiên, ngắn gọn, giọng văn mạng xã hội/bán hàng, giữ đúng nghĩa và mạch nội dung. "
-        "Câu dịch nên có độ dài gần với câu gốc để lồng tiếng kịp thời gian. "
-        f"{context}\n"
-        "Chỉ trả về một mảng JSON các chuỗi, đúng số lượng và thứ tự như đầu vào.\n\n"
-        + json.dumps(texts, ensure_ascii=False)
-    )
-    msg = client.beta.messages.create(
-        model=config.CLAUDE_MODEL,
-        max_tokens=16000,
-        output_config={"effort": "low"},
-        betas=["server-side-fallback-2026-07-01"],
-        fallbacks="default",
-        messages=[{"role": "user", "content": prompt}],
-    )
-    if msg.stop_reason == "refusal":
-        raise RuntimeError("Claude từ chối yêu cầu")
-    raw = "".join(b.text for b in msg.content if getattr(b, "type", "") == "text").strip()
+def translate_claude(items, context="", channel="general"):
+    """items = [{"id": 0, "type": "speech"|"screen", "zh": "..."}] – cả video một lượt để Claude nắm trọn mạch.
+
+    Trả về {id: bản dịch}.
+    """
+    from . import llm
+    ch = _channel(channel)
+    gl = "\n".join(f"- {zh} → {vi}" for zh, vi in ch["glossary"]) or "- (không có)"
+    system = (f"Bạn là biên dịch viên video ngắn TikTok/Reels từ tiếng Trung sang tiếng Việt.\n"
+              f"Kênh: {ch['prompt']}\n\n" + _BASE_RULES.format(you=ch["you"])
+              + f"\n\nTỪ ĐIỂN THUẬT NGỮ BẮT BUỘC:\n{gl}\n\n"
+              "Đọc hết toàn bộ danh sách trước để hiểu mạch video, rồi mới dịch.\n"
+              'Chỉ trả về một mảng JSON dạng [{"id": 0, "vi": "..."}], đủ mọi id, không giải thích gì thêm.')
+    prompt = (f"{context}\n" if context else "") + json.dumps(items, ensure_ascii=False)
+    raw = llm.ask(prompt, system=system, effort="low")
     m = re.search(r"\[.*\]", raw, re.S)
     res = json.loads(m.group(0) if m else raw)
-    if not isinstance(res, list) or len(res) != len(texts):
-        raise ValueError("Số câu dịch không khớp")
-    return [str(x).strip() for x in res]
+    out = {}
+    for r in res if isinstance(res, list) else []:
+        if isinstance(r, dict) and "id" in r and str(r.get("vi", "")).strip():
+            out[int(r["id"])] = str(r["vi"]).strip()
+    if not out:
+        raise ValueError("Claude không trả về bản dịch")
+    return out
 
 
-def translate(texts, engine="auto", context=""):
+def translate(texts, engine="auto", context="", channel="general", types=None):
+    """Dịch danh sách câu. types[i] = "speech" (lời thoại) | "screen" (chữ trên hình)."""
     if not texts:
         return []
+    channel = channel if channel in CHANNEL_PROMPTS else "general"
+    types = list(types or ["speech"] * len(texts))
     cache = _load_cache()
     use_claude = engine == "claude" or (engine == "auto" and config.ANTHROPIC_API_KEY)
-    tag = "c:" if use_claude else "g:"
-    todo = [t for t in dict.fromkeys(texts) if tag + t not in cache]
+
+    def ck(tag, t, typ):   # bộ nhớ dịch tách riêng theo kênh (và riêng chữ trên hình vì được rút gọn)
+        return f"{tag}:{channel}:" + ("screen:" if typ == "screen" else "") + t
+
+    pairs = list(dict.fromkeys(zip(types, texts)))
+    if use_claude and config.ANTHROPIC_API_KEY and any(ck("c", t, typ) not in cache for typ, t in pairs):
+        items = [{"id": i, "type": typ, "zh": t} for i, (typ, t) in enumerate(pairs)]
+        try:
+            res = translate_claude(items, context, channel)
+            for i, (typ, t) in enumerate(pairs):
+                if i in res and not CJK.search(res[i]):
+                    cache[ck("c", t, typ)] = res[i]
+            _save_cache(cache)
+        except Exception as e:  # noqa: BLE001
+            print("Claude lỗi, dùng Google Translate:", str(e)[:200])
+    if use_claude:
+        miss = [(typ, t) for typ, t in pairs if ck("c", t, typ) not in cache and ck("g", t, "speech") not in cache]
+    else:
+        miss = [(typ, t) for typ, t in pairs if ck("g", t, "speech") not in cache]
+    todo = list(dict.fromkeys(t for _, t in miss))
     if todo:
-        res = None
-        if use_claude and config.ANTHROPIC_API_KEY:
-            try:
-                res = translate_claude(todo, context)
-            except Exception as e:  # noqa: BLE001
-                print("Claude lỗi, dùng Google Translate:", str(e)[:150])
-                tag = "g:"
-                todo = [t for t in dict.fromkeys(texts) if tag + t not in cache]
-        if res is None:
-            res = translate_google(todo)
-        for zh, vi in zip(todo, res):
-            cache[tag + zh] = vi
+        for zh, vi in zip(todo, translate_google(todo, channel)):
+            cache[ck("g", zh, "speech")] = vi
         _save_cache(cache)
-    out = [cache.get(tag + t) or cache.get("c:" + t) or cache.get("g:" + t) for t in texts]
+    out = [(cache.get(ck("c", t, typ)) if use_claude else None) or cache.get(ck("g", t, "speech"))
+           for typ, t in zip(types, texts)]
     bad = [t for t, v in zip(texts, out) if not v or CJK.search(v)]
     if bad:
         raise RuntimeError(f"Còn {len(bad)} câu chưa dịch được, ví dụ: {bad[0]!r}")

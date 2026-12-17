@@ -5,8 +5,9 @@ from . import hookvideo, logo, signature
 
 
 class Overlays:
-    def __init__(self, layers, hidden=None, hide_until=0.0):
+    def __init__(self, layers, hidden=None, hide_until=0.0, hide_all=False):
         self.layers = layers
+        self.hide_all = hide_all   # đang hiện câu hook -> ẩn hết chữ Việt dịch cho khung hình gọn
         self.hidden, self.hide_until = hidden or set(), hide_until   # khung chữ Việt tạm ẩn (đang bị câu hook che)
 
     def draw(self, frame, t):
@@ -28,7 +29,7 @@ def build(opts, W, H, niche: str = "", log=print, info=None):
         log(f"  chèn logo: {opts.logo if opts.logo != 'auto' else 'tự động theo chủ đề'} ({lg.pos})")
     if sig:
         log(f"  chèn chữ ký: {opts.wm_text} ({signature.EFFECTS[sig.effect]})")
-    layers = [x for x in (hook, lg, sig) if x]
+    layers = [x for x in (lg, sig, hook) if x]   # câu hook vẽ sau cùng: nằm trên logo/chữ ký, không bị đè
     if not layers:
         return None
-    return Overlays(layers, hook.hidden if hook else None, hook.hide_until if hook else 0.0)
+    return Overlays(layers, hook.hidden if hook else None, hook.hide_until if hook else 0.0, hide_all=bool(hook))

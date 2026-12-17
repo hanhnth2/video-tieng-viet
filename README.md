@@ -69,7 +69,7 @@ docker compose up -d --build
 |---|---|
 | `WHISPER_MODEL` | `small` / `medium` / `large-v3-turbo` / `large-v3`. CPU nên dùng `small`, GPU dùng `large-v3-turbo` (nhanh, gần bằng `large-v3`) |
 | `ANTHROPIC_API_KEY` | Bật dịch bằng Claude (tự nhiên, đúng ngữ cảnh hơn Google Translate) |
-| `CLAUDE_MODEL` | Mặc định `claude-opus-5-5` |
+| `CLAUDE_MODEL` | Mặc định `claude-sonnet-4-6` |
 | `FPT_API_KEY` | Bật 9 giọng Việt bản xứ của FPT.AI |
 | `XHS_COOKIE` | Cookie đăng nhập xiaohongshu.com, dùng khi link báo cần đăng nhập |
 | `PEXELS_API_KEY`, `PIXABAY_API_KEY` | Kho video miễn phí cho tính năng Sáng tạo video mới |

@@ -7,10 +7,16 @@ import shutil
 import time
 from pathlib import Path
 
-from . import config, onscreen, signature, speech
+from . import captions, config, onscreen, signature, speech
 from .config import JobOptions
 from .downloader import download
 from .utils import has_audio, mux_exact, probe_duration, run, video_encode_args, write_srt
+
+def safe_vi(text: str) -> str:
+    """Lọc từ dễ vi phạm chính sách sức khoẻ/cơ thể của TikTok, Facebook (cả lời đọc lẫn chữ trên hình)."""
+    out = captions.soften(text or "")
+    return out if out.strip() else (text or "").strip()
+
 
 STYLE_KEYS = {"text_preset", "bg_mode", "bg_color", "text_color", "stroke_color", "bg_opacity", "font", "text_size"}
 
@@ -134,6 +140,11 @@ def process(job, opts: JobOptions):
             segs = speech.transcribe(wav16, config.WHISPER_MODEL, log=sub("asr"))
             ck_save(job, "asr.json", [list(x) for x in segs])
         segs = [(s, min(e, end_t), t) for s, e, t in segs if s < end_t - 0.2]
+        n_zh = sum(1 for x in segs if speech.CJK.search(x[2]))
+        if segs and n_zh < 0.2 * len(segs):
+            # nhạc không lời / bài hát tiếng Anh: Whisper "nghe nhầm" ra chữ -> bỏ lồng tiếng, giữ nhạc nền sạch
+            job.log(f"  chỉ {n_zh}/{len(segs)} câu có tiếng Trung → video không có lời thoại, bỏ qua lồng tiếng")
+            segs = []
         job.log(f"  {len(segs)} câu thoại")
     else:
         segs = []
@@ -146,13 +157,17 @@ def process(job, opts: JobOptions):
     text_tracks = cand if review else [t for t in cand if not t.get("skip")]
     screen_texts = list(dict.fromkeys(t["text"] for t in text_tracks))
     all_zh = [s[2] for s in segs] + screen_texts
+    all_types = ["speech"] * len(segs) + ["screen"] * len(screen_texts)
     saved = ck_load(job, "translate.json")
-    if saved and saved.get("zh") == all_zh:
+    if saved and saved.get("zh") == all_zh and saved.get("channel", "general") == opts.channel:
         all_vi = saved["vi"]
         job.log("  ↻ dùng lại bản dịch đã lưu")
     else:
-        all_vi = speech.translate(all_zh, opts.translator) if all_zh else []
-        ck_save(job, "translate.json", {"zh": all_zh, "vi": all_vi})
+        if opts.channel != "general":
+            job.log(f"  dịch theo chủ đề kênh: {speech.CHANNEL_PROMPTS[opts.channel]['name']}")
+        all_vi = speech.translate(all_zh, opts.translator, channel=opts.channel, types=all_types) if all_zh else []
+        all_vi = [safe_vi(v) for v in all_vi]
+        ck_save(job, "translate.json", {"zh": all_zh, "vi": all_vi, "channel": opts.channel})
     vi_speech = all_vi[:len(segs)]
     vi_map = dict(zip(screen_texts, all_vi[len(segs):]))
     for zh, vi in list(zip(all_zh, all_vi))[:8]:
@@ -187,7 +202,7 @@ def process(job, opts: JobOptions):
         for i, tr in enumerate(cand):
             tr["skip"] = i not in sel
             if i in edits:
-                tr["vi"] = edits[i][:300]
+                tr["vi"] = safe_vi(edits[i][:300])
             if i in styles:
                 tr["style_override"] = styles[i]   # kiểu chữ / màu riêng cho đoạn này
         job.log(f"  đã duyệt: dịch {len(sel)}/{len(cand)} đoạn chữ")
@@ -209,9 +224,8 @@ def process(job, opts: JobOptions):
         shutil.copy(dub_wav, job.dir / "dub.part.wav")
         (job.dir / "dub.part.wav").replace(job.dir / "dub.wav")
         ck_save(job, "tts.json", {"cues": [list(c) for c in cues]})
-    srt = job.dir / "result.srt"
-    write_srt(srt, cues)
-    shutil.copy(srt, work / "subs.srt")
+    (job.dir / "cues.json").write_text(json.dumps([list(c) for c in cues], ensure_ascii=False), encoding="utf-8")
+    write_srt(job.dir / "result.srt", cues)
 
     # ---------- 4. Xuất video ----------
     step("render")
@@ -240,13 +254,18 @@ def render_output(job, info, opts, src, dub_wav, end_t, work, log):
     out = job.dir / "result.mp4"
     tmp_out = job.dir / "result.tmp.mp4"
     stage = work / "stage.mp4" if opts.burn_subs else tmp_out
-    from . import captions, overlays
+    from . import hookvideo, overlays
     tr_ = job.data.get("transcript") or []
     sc_ = job.data.get("screen_texts") or []
     niche = captions.detect_niche(" ".join([t.get("vi", "") for t in tr_ + sc_]), " ".join([t.get("zh", "") for t in tr_ + sc_]), "")
     sig = overlays.build(opts, info["W"], info["H"], niche, job.log, info)
+    intro = hookvideo.intro_spec(opts, info, end_t) if sig is not None else None
+    offset = intro["seconds"] if intro else 0.0
+    _write_srt_offset(job, offset)
+    if intro:
+        job.log(f"  chèn ảnh bìa {offset:.1f} giây mở đầu (khung hình ở giây {intro['t']:.1f}, chỉ có câu hook)")
     if info["tracks"] or info["regions"] or sig or info.get("scale", 1.0) != 1.0:
-        onscreen.render(src, dub_wav, info, opts, stage, log=log, signature=sig)
+        onscreen.render(src, dub_wav, info, opts, stage, log=log, signature=sig, intro=intro)
     else:
         vonly = work / "video_only.mp4"
         run(["ffmpeg", "-y", "-loglevel", "error", "-i", src, "-map", "0:v:0", "-an", "-t", f"{end_t:.3f}",
@@ -264,13 +283,23 @@ def render_output(job, info, opts, src, dub_wav, end_t, work, log):
              f"subtitles=subs.srt:force_style='{style}'", *video_encode_args(opts.quality, info.get("color", "bt709")),
              "-c:a", "copy", tmp_out.resolve()], cwd=work)
     tmp_out.replace(out)
-    from .utils import make_cover
-    make_cover(out, job.dir / "cover.jpg")
-    job.update(result_size=out.stat().st_size, cover="cover.jpg", updated_cover=time.time())
+    job.update(result_size=out.stat().st_size, intro_offset=offset)
     for tr in text_tracks:
         tr.pop("sprite", None)
     for tr in info["tracks"]:
         tr.pop("_cache", None)
+
+
+def _write_srt_offset(job, offset: float):
+    """Phụ đề .srt khớp video xuất ra (dời lùi khi có ảnh bìa mở đầu)."""
+    p = job.dir / "cues.json"
+    if not p.exists():
+        return
+    try:
+        cues = json.loads(p.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return
+    write_srt(job.dir / "result.srt", [(a + offset, b + offset, t) for a, b, t in cues])
 
 
 # ---------------- lưu / chỉnh lại sau khi xuất ----------------
@@ -315,14 +344,15 @@ def rerender(job, decision: dict):
     styles = {int(k): v for k, v in (decision.get("styles") or {}).items() if isinstance(v, dict)}
     need_tr = [tr for i, tr in enumerate(cand) if i in sel and not tr.get("vi") and i not in edits]
     if need_tr:   # dòng trước đây không dịch (chữ trên đồ vật) nay được chọn -> dịch thêm
-        vis = speech.translate([t["text"] for t in need_tr], opts.translator)
+        vis = speech.translate([t["text"] for t in need_tr], opts.translator, channel=opts.channel,
+                               types=["screen"] * len(need_tr))
         for tr, v in zip(need_tr, vis):
-            tr["vi"] = v
+            tr["vi"] = safe_vi(v)
     erase = {int(x) for x in decision.get("erase_only", [])}
     for i, tr in enumerate(cand):
         tr["skip"] = i not in sel
         if i in edits:
-            tr["vi"] = edits[i][:300]
+            tr["vi"] = safe_vi(edits[i][:300])
         if i in styles:
             tr["style_override"] = styles[i]
         tr["erase_only"] = i in erase or (tr.get("manual") and not str(tr.get("vi", "")).strip())

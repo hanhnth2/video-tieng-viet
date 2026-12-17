@@ -97,22 +97,16 @@ def video_duration(p) -> float:
     return vals.get("duration") or probe_duration(p)
 
 
-def mux_exact(video_only, audio, out, video_args=None):
+def mux_exact(video_only, audio, out, video_args=None, delay=0.0):
     """Ghép tiếng vào hình với độ dài ĐÚNG BẰNG phần hình: tiếng dài hơn thì cắt, ngắn hơn thì bù im lặng.
 
     Không dùng -shortest (ffmpeg 4.x trên Colab đôi khi để thừa vài giây tiếng -> cuối video đứng hình).
     """
     dur = video_duration(video_only)
     vargs = video_args or ["-c:v", "copy"]
+    # delay: số giây im lặng chèn trước tiếng (ảnh bìa mở đầu) để tiếng vẫn khớp hình
+    af = (f"adelay={int(round(delay * 1000))}:all=1," if delay > 0 else "") + "apad"
     run(["ffmpeg", "-y", "-loglevel", "error", "-i", video_only, "-i", audio, "-map", "0:v:0", "-map", "1:a:0",
-         *vargs, "-af", "apad", "-t", f"{dur:.3f}", *AUDIO_ARGS, "-movflags", "+faststart", out])
+         *vargs, "-af", af, "-t", f"{dur:.3f}", *AUDIO_ARGS, "-movflags", "+faststart", out])
     return dur
 
-
-def make_cover(video, out, t=0.0):
-    """Ảnh bìa (khung hình đầu, có câu hook) để tải lên làm ảnh bìa TikTok / Facebook."""
-    try:
-        run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{t:.2f}", "-i", video, "-frames:v", "1", "-q:v", "2", out])
-        return out
-    except Exception:  # noqa: BLE001
-        return None

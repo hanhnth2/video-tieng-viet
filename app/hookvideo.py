@@ -116,3 +116,59 @@ def build_overlay(opts, W, H, info=None):
     if not getattr(opts, "hook_enabled", False) or not opts.hook_text.strip():
         return None
     return HookOverlay(opts, W, H, info)
+
+
+# ---------------- Ảnh bìa mở đầu: 0,5 giây khung hình sạch chỉ có câu hook ----------------
+INTRO_SECONDS = 0.5
+
+
+def _hook_style(opts):
+    return textstyle.resolve_style(opts.hook_preset or "yellow_box", opts.hook_text_color, opts.hook_bg_color, "", -1,
+                                   opts.hook_bg_mode)
+
+
+def _clean_time(info, end_t):
+    """Mốc lấy khung hình làm bìa: quanh 85% thời lượng, chọn lúc không có chữ gốc nào trên hình."""
+    tracks = [t for t in info.get("tracks", []) if not t.get("wm") and not t.get("absorbed")]
+    fps = info.get("fps") or 30
+    last = max(0.0, end_t - 2.0 / fps)
+    for f in (0.85, 0.8, 0.9, 0.75, 0.7, 0.65, 0.6, 0.95, 0.55, 0.5, 0.45, 0.4):
+        t = min(last, end_t * f)
+        if not any(tr["t0"] - 0.3 <= t <= tr["t1"] + 0.3 for tr in tracks):
+            return t
+    return min(last, end_t * 0.85)
+
+
+def intro_card(opts, W, H):
+    """Câu hook cỡ lớn, nằm gọn trong vùng an toàn 1:1 chính giữa khung hình (ảnh vuông khi chia sẻ / lưới hồ sơ)."""
+    import numpy as np
+    st = _hook_style(opts)
+    safe = min(W, H)
+    size = max(24, int(W * min(0.16, max(0.05, opts.hook_size * 1.25))))
+    img = None
+    for _ in range(8):
+        fnt, sz, lines = textstyle.fit_text(opts.hook_text.strip(), opts.hook_font, size, safe * 0.86, 4, st)
+        img = textstyle.render_text(lines, fnt, sz, st)
+        if img.height <= safe * 0.8 and img.width <= safe * 0.94:
+            break
+        size = int(size * 0.88)
+    arr = np.array(img)
+    h, w = arr.shape[:2]
+    return {"bgr": arr[..., [2, 1, 0]].astype(np.float32), "a": arr[..., 3:4].astype(np.float32) / 255.0,
+            "x": int(max(0, (W - w) / 2)), "y": int(max(0, (H - h) / 2))}
+
+
+def intro_spec(opts, info, end_t):
+    """Thông tin chèn ảnh bìa mở đầu (None nếu không bật câu hook hoặc tắt tuỳ chọn ảnh bìa)."""
+    if not (getattr(opts, "hook_enabled", False) and opts.hook_text.strip() and getattr(opts, "hook_intro", True)):
+        return None
+    if not end_t or end_t < 1.5:
+        return None
+    return {"t": _clean_time(info, end_t), "seconds": INTRO_SECONDS, "card": intro_card(opts, info["W"], info["H"])}
+
+
+def draw_intro(frame, card, dim=0.22):
+    """Làm tối nhẹ khung hình cho câu hook nổi bật rồi vẽ câu hook vào giữa."""
+    from .signature import _blend
+    frame[:] = (frame.astype("float32") * (1 - dim)).astype("uint8")
+    _blend(frame, card["bgr"], card["a"], card["x"], card["y"])

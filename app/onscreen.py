@@ -591,7 +591,8 @@ def _inpaint(roi, mask):
     return np.where(m, fixed, roi)
 
 
-def cover(frame, box, style, mode, line_h, pad_ratio=0.25, cache=None):
+def cover(frame, box, style, mode, line_h, pad_ratio=0.35, cache=None):
+    # 0.35: phủ kín cả dải ruy-băng nền quanh chữ gốc, không lộ đuôi khung
     H, W = frame.shape[:2]
     p = max(3, int(line_h * pad_ratio))
     x1, y1 = max(0, int(box[0]) - p), max(0, int(box[1]) - p)
@@ -737,13 +738,14 @@ SWS = "lanczos+accurate_rnd+full_chroma_int+full_chroma_inp+bitexact"
 class FrameReader:
     """Giải mã khung hình bằng ffmpeg với chuẩn màu chỉ định rõ (chính xác hơn OpenCV, không lệch màu/độ sáng)."""
 
-    def __init__(self, video, W, H, color="bt709", sharpen=False):
+    def __init__(self, video, W, H, color="bt709", sharpen=False, start=0.0):
         self.W, self.H, self.size = W, H, W * H * 3
         mat = "bt709" if color == "bt709" else "bt601"
         # khi phóng to: ffmpeg dùng Lanczos rồi làm nét nhẹ
         extra = ",unsharp=5:5:0.6:5:5:0.0" if sharpen else ""
         self.p = subprocess.Popen(
-            ["ffmpeg", "-loglevel", "error", "-i", str(video), "-map", "0:v:0", "-vsync", "passthrough",
+            ["ffmpeg", "-loglevel", "error", *(["-ss", f"{start:.3f}"] if start > 0 else []), "-i", str(video),
+             "-map", "0:v:0", "-vsync", "passthrough",
              "-sws_flags", SWS, "-vf", f"scale={W}:{H}:in_color_matrix={mat}:out_range=pc{extra}",
              "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
 
@@ -762,7 +764,34 @@ class FrameReader:
             pass
 
 
-def render(video: Path, audio: Path, info, opts, out: Path, log=print, signature=None):
+def _intro_frame(video, info, opts, intro, signature):
+    """Khung bìa mở đầu: khung hình sạch (đã xoá chữ gốc/logo, không có chữ Việt) + câu hook ở giữa."""
+    from . import hookvideo
+    W, H, t = info["W"], info["H"], intro["t"]
+    rd = FrameReader(video, W, H, info.get("color", "bt709"), sharpen=info.get("scale", 1.0) != 1.0, start=t)
+    try:
+        ok, frame = rd.read()
+    finally:
+        rd.release()
+    if not ok:
+        return None
+    for r in info["regions"]:
+        cover(frame, r, {"bg": (0, 0, 0), "color": (255, 255, 255)}, "solid" if opts.cover_mode == "solid" else "box", 20)
+    for tr in info["tracks"]:
+        if tr["t0"] <= t < tr["t1"] and not tr.get("skip"):
+            bx = box_at(tr, t)
+            if tr["wm"]:
+                cover_watermark(frame, bx, tr["line_h"])
+            else:
+                cover(frame, bx, tr["style"], opts.cover_mode, tr["line_h"])
+    hookvideo.draw_intro(frame, intro["card"])
+    for ly in getattr(signature, "layers", []):   # logo + chữ ký vẫn giữ trên bìa (nhận diện kênh), không có hook nhỏ
+        if not isinstance(ly, hookvideo.HookOverlay):
+            ly.draw(frame, t)
+    return frame
+
+
+def render(video: Path, audio: Path, info, opts, out: Path, log=print, signature=None, intro=None):
     from .utils import mux_exact, video_encode_args
     fps, W, H = info["fps"], info["W"], info["H"]
     vonly = out.with_name(out.stem + ".video.mp4")
@@ -782,6 +811,14 @@ def render(video: Path, audio: Path, info, opts, out: Path, log=print, signature
              *video_encode_args(opts.quality, info.get("color", "bt709")), "-an",
              str(vonly)],
             stdin=subprocess.PIPE, stderr=lg)
+        n_intro = 0
+        if intro:
+            fr = _intro_frame(video, info, opts, intro, signature)
+            if fr is not None:
+                n_intro = max(1, round(intro["seconds"] * fps))
+                b = fr.tobytes()
+                for _ in range(n_intro):
+                    proc.stdin.write(b)
         cap = FrameReader(video, W, H, info.get("color", "bt709"), sharpen=scale != 1.0)
         idx = 0
         try:
@@ -803,10 +840,13 @@ def render(video: Path, audio: Path, info, opts, out: Path, log=print, signature
                     else:
                         cover(frame, bx, tr["style"], opts.cover_mode, tr["line_h"], cache=tr.setdefault("_cache", {}))
                 placed = []
-                hid = getattr(signature, "hidden", None) if t < getattr(signature, "hide_until", 0) else None
-                draw = [(tr, bx) for tr, bx in zip(act, boxes)
-                        if not tr["wm"] and tr.get("sprite") is not None and not tr.get("absorbed")
-                        and not (hid and id(tr) in hid)]
+                hooking = t < getattr(signature, "hide_until", 0)
+                hid = getattr(signature, "hidden", None) if hooking else None
+                # trong lúc hiện câu hook: ẩn toàn bộ chữ Việt (chữ gốc vẫn được xoá) -> khung đầu chỉ có câu hook
+                draw = [] if hooking and getattr(signature, "hide_all", False) else [
+                    (tr, bx) for tr, bx in zip(act, boxes)
+                    if not tr["wm"] and tr.get("sprite") is not None and not tr.get("absorbed")
+                    and not (hid and id(tr) in hid)]
                 draw.sort(key=lambda p: -p[0]["sprite"][1].size)   # khung to vẽ trước, được ưu tiên
                 for tr, bx in draw:
                     r = sprite_rect(frame, tr["sprite"], (bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2)
@@ -826,5 +866,5 @@ def render(video: Path, audio: Path, info, opts, out: Path, log=print, signature
             proc.wait()
     if proc.returncode != 0:
         raise RuntimeError(log_path.read_text()[-1500:])
-    mux_exact(vonly, audio, out)
+    mux_exact(vonly, audio, out, delay=n_intro / fps if n_intro else 0.0)
     vonly.unlink(missing_ok=True)

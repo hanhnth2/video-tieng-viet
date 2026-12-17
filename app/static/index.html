@@ -94,6 +94,8 @@ input[type=color]{width:36px;height:28px;border:1px solid var(--line);border-rad
 .seg button small{color:var(--muted);font-size:11px;font-weight:500}
 .seg button.on{border-color:var(--accent);background:var(--accent-soft)}
 .seg input[type=color]{width:46px;height:22px}
+.chseg button{min-width:140px}
+.chseg button .sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px;border:1px solid rgba(0,0,0,.15)}
 .note{font-size:12.5px;color:var(--muted);background:var(--panel2);border-radius:10px;padding:10px 12px;margin-top:12px;line-height:1.6}
 .notice{background:var(--warn-soft);border-radius:10px;padding:10px 14px;font-size:13px}
 .notice b{color:var(--accent2)}
@@ -238,6 +240,14 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:4px 16px 28px
 
       <div class="card" id="settings">
         <div class="rowsb" style="margin-bottom:8px"><h2 style="margin:0">⚙ Cài đặt</h2><span class="muted">Chọn từng thẻ để chỉnh</span></div>
+        <div class="subh" style="margin-top:0">📺 Chủ đề kênh <span class="muted" style="font-weight:400">– bấm 1 lần để áp dụng giọng đọc, màu chữ, logo, từ điển dịch phù hợp</span></div>
+        <div class="seg chseg" id="chSeg" style="margin-bottom:12px">
+          <button data-v="general" class="on">Tổng hợp <small>giữ cài đặt hiện tại</small></button>
+          <button data-v="sport"><span><i class="sw" style="background:#FFCC00"></i>1. Thể thao</span><small>Yoga · Giãn cơ</small></button>
+          <button data-v="wellness"><span><i class="sw" style="background:#CC3333"></i>2. Dưỡng sinh</span><small>Trà · Thực dưỡng</small></button>
+          <button data-v="food"><span><i class="sw" style="background:#F59E0B"></i>3. Món ngon</span><small>Nấu ăn · Đồ bếp</small></button>
+        </div>
+        <div class="note" id="chNote" style="display:none;margin:-4px 0 12px"></div>
         <div class="tabsbar" role="tablist">
           <button data-tab="voice" aria-pressed="true">🎙 Giọng đọc</button>
           <button data-tab="text" aria-pressed="false">🔤 Chữ trên hình</button>
@@ -304,9 +314,9 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:4px 16px 28px
       <div class="opts" style="margin-top:10px">
         <div class="opt"><label>Cỡ chữ Việt: <b id="fsv">0.8</b></label><input type="range" id="font_scale" min="0.5" max="1.2" step="0.05" value="0.8"></div>
         <div class="opt"><label>Cách xoá chữ gốc</label><select id="cover_mode"><option value="box">Xoá cả khung (ổn định)</option><option value="mask">Chỉ xoá nét chữ</option><option value="solid">Tô màu nền phẳng</option></select></div>
-        <div class="opt"><label>Tần suất dò chữ (khung/giây): <b id="sfv">4</b></label><input type="range" id="sample_fps" min="2" max="10" step="1" value="4"></div>
-        <div class="opt"><label>Ngưỡng tin cậy OCR: <b id="ocv">0.3</b></label><input type="range" id="min_ocr_conf" min="0.1" max="0.8" step="0.05" value="0.3"></div>
-        <div class="opt"><label>Tăng tốc tối đa khi câu dài: <b id="msv">1.6x</b></label><input type="range" id="max_speedup" min="1" max="2" step="0.1" value="1.6"></div>
+        <div class="opt"><label>Tần suất dò chữ (khung/giây): <b id="sfv">6</b></label><input type="range" id="sample_fps" min="2" max="10" step="1" value="6"></div>
+        <div class="opt"><label>Ngưỡng tin cậy OCR: <b id="ocv">0.2</b></label><input type="range" id="min_ocr_conf" min="0.1" max="0.8" step="0.05" value="0.2"></div>
+        <div class="opt"><label>Tăng tốc tối đa khi câu dài: <b id="msv">1.25x</b></label><input type="range" id="max_speedup" min="1" max="2" step="0.05" value="1.25"></div>
         <div class="opt"><label>Công cụ dịch</label><select id="translator"><option value="auto">Tự động</option><option value="google">Google Translate</option><option value="claude">Claude (cần API key)</option></select></div>
         <div class="opt" style="grid-column:1/-1"><label>Vùng luôn xoá (tỉ lệ 0–1: x1,y1,x2,y2; nhiều vùng ngăn bằng ;)</label>
           <input type="text" id="manual_regions" placeholder="vd: 0.7,0,1,0.1"></div>
@@ -363,8 +373,8 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:4px 16px 28px
           <label class="switch" style="font-size:12.5px"><input type="checkbox" id="lgCut" checked> Bỏ nền trắng của logo</label></div>
         <div class="opts" style="margin-top:10px">
           <div class="opt"><label>Vị trí logo</label><select id="logo_pos">
-            <option value="bottom-right">Góc dưới phải</option><option value="top-right">Góc trên phải</option>
-            <option value="bottom-left">Góc dưới trái</option><option value="top-left">Góc trên trái</option></select></div>
+            <option value="top-left" selected>Góc trên trái (an toàn, không bị che)</option><option value="top-right">Góc trên phải</option>
+            <option value="bottom-left">Góc dưới trái</option><option value="bottom-right">Góc dưới phải</option></select></div>
           <div class="opt"><label>Cỡ logo: <b id="lgsv">18%</b></label><input type="range" id="logo_size" min="0.08" max="0.35" step="0.01" value="0.18"></div>
           <div class="opt"><label>Độ rõ: <b id="lgov">95%</b></label><input type="range" id="logo_opacity" min="0.3" max="1" step="0.05" value="0.95"></div>
         </div>
@@ -379,6 +389,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:4px 16px 28px
       <div class="wmwrap">
         <div class="phone" id="hkPhone"><img id="hkImg" alt=""></div>
         <div style="flex:1;min-width:0">
+          <label class="switch" style="margin-bottom:8px"><input type="checkbox" id="hook_intro" checked> 🖼 Chèn 0,5 giây <b>ảnh bìa sạch</b> mở đầu (chỉ có câu hook – TikTok/Reels lấy làm bìa)</label>
           <div class="opt"><label>Câu hook</label><textarea id="hook_text" rows="2" maxlength="120" style="width:100%" placeholder="Ví dụ: 3 động tác giúp ngủ ngon hơn mỗi tối"></textarea></div>
           <div class="opts" style="margin-top:10px">
             <div class="opt"><label>Kiểu chữ</label><select id="hook_preset"></select></div>
@@ -388,7 +399,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:4px 16px 28px
             <div class="opt colorpick"><label class="switch"><input type="checkbox" id="hook_tc_on"> Màu chữ</label><input type="color" id="hook_text_color" value="#FFFFFF"></div>
             <div class="opt"><label>Vị trí</label><select id="hook_position"><option value="cover" selected>🎯 Che chữ có sẵn ở giây đầu (tự bắt khung)</option><option value="top">Phía trên</option><option value="center">Giữa màn hình</option><option value="lower">Phía dưới</option></select></div>
             <div class="opt"><label>Cỡ chữ: <b id="hksv">100%</b></label><input type="range" id="hook_size" min="0.04" max="0.12" step="0.005" value="0.075"></div>
-            <div class="opt"><label>Hiện trong: <b id="hksec">3</b> giây đầu</label><input type="range" id="hook_seconds" min="1" max="10" step="0.5" value="3"></div>
+            <div class="opt"><label>Hiện trong: <b id="hksec">2</b> giây đầu</label><input type="range" id="hook_seconds" min="1" max="10" step="0.5" value="2"></div>
           </div>
         </div>
       </div>
@@ -487,7 +498,47 @@ function collectOptions() {
   o.quality = quality; o.upscale = $("#upscale").checked; o.loudnorm = $("#loudnorm").checked;
   o.music = selMusic; o.music_volume = parseFloat($("#music_volume").value); o.music_duck = $("#music_duck").checked;
   Object.assign(o, styleParams());
+  o.channel = selChannel;
   return o;
+}
+
+// ---------- 📺 Chủ đề kênh: preset 1 chạm ----------
+let selChannel = "general";
+const CHANNELS = {
+  sport: {voice: "edge:nu-review", bg: "#FFCC00", tc: "#111111", logo: "cung-tap-yoga-tron", speed: 1.25,
+          note: "Thể thao: giọng năng động, chữ nền vàng, logo Cùng Tập Yoga góc trên trái, dịch đúng thuật ngữ tập luyện (cơ lõi, giãn cơ, hiệp…)."},
+  wellness: {voice: "edge:hoaimy", bg: "#CC3333", tc: "#FFFFFF", logo: "thao-moc-duong-sinh", speed: 1.25,
+          note: "Dưỡng sinh: giọng nữ ấm áp Hoài My, chữ nền đỏ đậm, logo Thảo Mộc Dưỡng Sinh góc trên trái, dịch đúng tên vị thuốc (kỷ tử, hoàng kỳ, trần bì…)."},
+  food: {voice: "edge:nu-tre", bg: "#F59E0B", tc: "#FFFFFF", logo: "", speed: 1.25,
+          note: "Món ngon: giọng tươi vui, chữ nền vàng cam, logo/chữ ký góc trên trái, dịch đúng tên gia vị và mức lửa (dầu hào, lửa nhỏ…)."},
+};
+function applyChannel(ch, full) {
+  selChannel = CHANNELS[ch] ? ch : "general";
+  $("#chSeg").querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.v === selChannel));
+  try { localStorage.setItem("channel", selChannel); } catch {}
+  const c = CHANNELS[selChannel];
+  $("#chNote").style.display = c ? "" : "none";
+  if (!c) return;
+  $("#chNote").textContent = "✓ " + c.note;
+  // giọng đọc + kiểu chữ trên hình (2 phần này không tự nhớ khi tải lại trang -> luôn áp dụng)
+  if (VOICES.some(v => v.id === c.voice)) { selVoice = c.voice; renderVoices(); }
+  bgMode = "color"; $("#bg_color").value = c.bg;
+  $("#bgSeg").querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.v === "color"));
+  $("#text_color").value = c.tc; document.querySelector('[data-c="text_color"]').checked = true;
+  $("#max_speedup").value = c.speed; $("#max_speedup").dispatchEvent(new Event("input"));
+  updatePreview();
+  if (!full) return;
+  // logo, chữ ký, câu hook: đặt góc an toàn + màu nhận diện của kênh
+  if (c.logo && LOGOS.some(l => l.id === c.logo)) { selLogo = c.logo; $("#logo_enabled").checked = true; renderLogos(); }
+  $("#logo_pos").value = "top-left"; logoPreview();
+  $("#wm_position").value = "top-left"; $("#wm_effect").value = "static"; wmPreview();
+  $("#hook_bg_mode").value = "color"; $("#hook_bg_color").value = c.bg;
+  $("#hook_tc_on").checked = true; $("#hook_text_color").value = c.tc; hookPreview();
+}
+function channelInit() {
+  $("#chSeg").querySelectorAll("button").forEach(b => b.onclick = () => applyChannel(b.dataset.v, true));
+  let s = "general"; try { s = localStorage.getItem("channel") || "general"; } catch {}
+  applyChannel(s, false);
 }
 
 document.querySelectorAll(".tabsbar button").forEach(b => b.onclick = () => {
@@ -693,6 +744,7 @@ function hookParams() {
   o.hook_size = parseFloat(o.hook_size); o.hook_seconds = parseFloat(o.hook_seconds);
   o.hook_bg_color = o.hook_bg_mode === "color" ? o.hook_bg_color.toUpperCase() : "";
   o.hook_text_color = $("#hook_tc_on").checked ? o.hook_text_color.toUpperCase() : "";
+  o.hook_intro = $("#hook_intro").checked;
   return o;
 }
 function hookPreview() {
@@ -720,8 +772,9 @@ function hookInit() {
     HK_KEYS.forEach(k => { if (s[k] != null && s[k] !== "") $("#"+k).value = s[k]; });
     if (s.hook_bg_color_raw) $("#hook_bg_color").value = s.hook_bg_color_raw;
     if (s.hook_tc_raw) $("#hook_text_color").value = s.hook_tc_raw;
-    $("#hook_tc_on").checked = !!s.hook_tc_on; $("#hook_enabled").checked = !!s.hook_enabled; } catch {}
-  ["hook_enabled","hook_tc_on",...HK_KEYS].forEach(k => { $("#"+k).addEventListener("input", hookPreview); $("#"+k).addEventListener("change", hookPreview); });
+    $("#hook_tc_on").checked = !!s.hook_tc_on; $("#hook_enabled").checked = !!s.hook_enabled;
+    if (s.hook_intro === false) $("#hook_intro").checked = false; } catch {}
+  ["hook_enabled","hook_tc_on","hook_intro",...HK_KEYS].forEach(k => { $("#"+k).addEventListener("input", hookPreview); $("#"+k).addEventListener("change", hookPreview); });
   $("#hook_text").addEventListener("input", () => { if ($("#hook_text").value.trim()) $("#hook_enabled").checked = true; });
   $("#hook_bg_color").addEventListener("input", () => { $("#hook_bg_mode").value = "color"; hookPreview(); });
   $("#hook_text_color").addEventListener("input", () => { $("#hook_tc_on").checked = true; hookPreview(); });
@@ -734,7 +787,7 @@ async function wmInit() {
   fill("#wm_effect", Object.entries(so.effects)); fill("#wm_position", Object.entries(so.positions));
   fill("#wm_preset", PRESETS.filter(p => p.id !== "original").map(p => [p.id, p.name]));
   fill("#wm_font", FONTS.map(f => [f.id, f.name]));
-  $("#wm_position").value = "bottom-right"; $("#wm_preset").value = "shadow";
+  $("#wm_position").value = "top-left"; $("#wm_preset").value = "shadow"; $("#wm_effect").value = "static";
   try { const s = JSON.parse(localStorage.getItem("wm") || "{}");
     WM_KEYS.forEach(k => { if (s[k] !== undefined && s[k] !== "") $("#"+k).value = s[k]; });
     $("#wm_enabled").checked = !!s.wm_enabled; $("#wm_color_on").checked = !!s.wm_color_on; } catch {}
@@ -812,8 +865,7 @@ function captionHtml(c) {
 }
 function hookResHtml(id, file, text) {
   const f = `/api/jobs/${id}/files/${file}`;
-  return `<div class="cap"><h4>Video đã chèn hook <a class="btn primary small" href="${f}?download=1">⬇ Tải video có hook</a>
-    <a class="btn small" href="/api/jobs/${id}/files/cover_hook.jpg?download=1">🖼 Ảnh bìa</a></h4>
+  return `<div class="cap"><h4>Video đã chèn hook <a class="btn primary small" href="${f}?download=1">⬇ Tải video có hook</a></h4>
     <div class="muted">“${esc(text || "")}”</div><video controls src="${f}?v=${Date.now()}" style="margin-top:8px"></video></div>`;
 }
 async function burnHook(text, btn) {
@@ -1076,7 +1128,6 @@ function resultHtml(j) {
     <video controls src="${f(j.result)}?v=${esc(String(j.updated || ""))}" style="margin-top:10px"></video>
     <div class="row" style="margin-top:8px"><a class="btn primary small" href="${f(j.result)}?download=1">⬇ Tải video${j.result_size ? ` (${(j.result_size / 1048576).toFixed(1)} MB)` : ""}</a>
     <a class="btn small" href="${f(j.srt)}?download=1">⬇ Phụ đề .srt</a>
-    ${j.cover ? `<a class="btn small" href="${f(j.cover)}?download=1" title="Khung hình đầu của video (có câu hook), dùng làm ảnh bìa">🖼 Ảnh bìa</a>` : ""}
 </div>
     <div class="muted" style="margin-top:6px">Hãy tải bằng nút <b>⬇ Tải video</b> (không dùng menu tải của khung phát video). Tải xong, kiểm tra dung lượng file đúng như số MB ghi trên nút; nhỏ hơn là bị đứt mạng giữa chừng, bấm tải lại.</div>
     <div class="cap" style="margin-top:10px">
@@ -1228,7 +1279,7 @@ api("/api/storage").then(st => { if (st.colab_temp) { const w = document.createE
   [PRESETS, FONTS] = await Promise.all([api("/api/text/presets"), api("/api/text/fonts")]);
   renderPresets(); renderFonts(); updatePreview();
   TRACKS = await api("/api/music"); renderTracks();
-  wmInit(); logoInit(); hookInit();
+  await Promise.all([wmInit(), logoInit()]); hookInit(); channelInit();
   const cfg = await api("/api/config");
   if (cfg.claude) $("#translator").value = "auto";
   loadJobs();

@@ -41,7 +41,7 @@ MAX_WORKERS = int(os.environ.get("MAX_WORKERS", "1"))
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")   # Google Gemini (gói miễn phí) để viết nội dung đăng
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-flash-latest")
-CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL", "claude-opus-5-5")
+CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL", "claude-sonnet-4-6")
 FPT_API_KEY = os.environ.get("FPT_API_KEY", "")
 XHS_COOKIE = os.environ.get("XHS_COOKIE", "")
 # Kho video miễn phí bản quyền (tuỳ chọn) cho tính năng "Sáng tạo video mới"
@@ -49,15 +49,19 @@ PEXELS_API_KEY = os.environ.get("PEXELS_API_KEY", "")
 PIXABAY_API_KEY = os.environ.get("PIXABAY_API_KEY", "")
 
 
+CHANNELS = ("general", "sport", "wellness", "food")
+
+
 @dataclass
 class JobOptions:
     # ---- Giọng nói ----
     voice: str = "edge:hoaimy"
     speed: float = 1.0               # tốc độ đọc cơ bản (0.8 - 1.3)
-    max_speedup: float = 1.6         # tăng tốc tối đa khi câu dịch dài hơn câu gốc
+    max_speedup: float = 1.25        # tăng tốc tối đa khi câu dịch dài hơn câu gốc (1.25 = vẫn nghe tự nhiên)
     bg_volume: float = 0.0           # giữ âm thanh gốc (0 = tắt). Có demucs: chỉ giữ nhạc nền
     separate_vocals: bool = True     # dùng demucs tách nhạc nền nếu có cài
     translator: str = "auto"         # auto | google | claude
+    channel: str = "general"         # chủ đề kênh: general | sport | wellness | food (thuật ngữ, ngôi xưng khi dịch)
     # ---- Chữ trên hình ----
     replace_text: bool = True
     text_scope: str = "overlay"      # overlay = chỉ tiêu đề/phụ đề chèn lên video | all = mọi chữ Trung
@@ -73,8 +77,8 @@ class JobOptions:
     font_scale: float = 0.8
     text_size: float = 1.0           # cỡ chữ riêng từng dòng (1.0 = tự động vừa khung chữ gốc; 0.5–2.5)
     cover_mode: str = "box"          # box | mask | solid
-    sample_fps: float = 4.0
-    min_ocr_conf: float = 0.3
+    sample_fps: float = 6.0          # dò dày hơn để không sót chữ ngắn
+    min_ocr_conf: float = 0.2
     # ---- Logo Xiaohongshu ----
     remove_logo: bool = True
     trim_outro: bool = True
@@ -95,7 +99,7 @@ class JobOptions:
     # ---- Logo góc video ----
     logo_enabled: bool = False
     logo: str = "auto"               # auto | thao-moc-duong-sinh | cung-tap-yoga-tron | cung-tap-yoga | custom:<file>
-    logo_pos: str = "bottom-right"
+    logo_pos: str = "top-left"       # góc trên trái: không bị nút/caption TikTok, Reels che
     logo_size: float = 0.18          # theo cạnh ngắn của video
     logo_opacity: float = 0.95
     # ---- Câu hook (in lên những giây đầu) ----
@@ -108,8 +112,9 @@ class JobOptions:
     hook_text_color: str = ""
     hook_size: float = 0.075         # theo chiều rộng video
     hook_position: str = "cover"     # cover (che khung chữ có sẵn) | top | center | lower
-    hook_seconds: float = 3.0
-    wm_position: str = "bottom-right"
+    hook_seconds: float = 2.0
+    hook_intro: bool = True          # chèn 0,5 giây ảnh bìa sạch (chỉ có câu hook) ở đầu video
+    wm_position: str = "top-left"
     # ---- Chất lượng xuất ----
     quality: str = "high"            # max | high | fast
     upscale: bool = True             # nâng lên 1080p (chuẩn TikTok/Reels) nếu video gốc nhỏ hơn
@@ -144,6 +149,8 @@ class JobOptions:
         o.music_volume = min(1.0, max(0.0, o.music_volume))
         o.wm_size = min(0.12, max(0.015, o.wm_size))
         o.wm_text = o.wm_text[:60]
+        if o.channel not in CHANNELS:
+            o.channel = "general"
         return o
 
     def to_dict(self) -> dict:

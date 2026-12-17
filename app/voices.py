@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import re
 import shutil
 import time
 from pathlib import Path
@@ -94,8 +95,32 @@ def _fpt_save(text, voice, speed, path):
     raise RuntimeError("FPT.AI tạo audio quá lâu")
 
 
+# Chuẩn hoá chữ trước khi đọc: giọng AI hay đọc sai đơn vị dính liền số và vài cụm từ đồng âm.
+_TTS_UNITS = [
+    (r"(\d+)\s*kg\b", r"\1 ki-lô-gam"),
+    (r"(\d+)\s*ml\b", r"\1 mi-li-lít"),
+    (r"(\d+)\s*cm\b", r"\1 xăng-ti-mét"),
+    (r"(\d+)\s*g\b", r"\1 gam"),
+    (r"(\d+)\s*p\b", r"\1 phút"),
+]
+_TTS_WORDS = [
+    ("hạnh nhân nam", "hạnh nhân ngọt"),
+    ("sữa non của người", "sữa hạt thực vật"),
+]
+
+
+def normalize_for_tts(text: str) -> str:
+    out = text or ""
+    for pat, rep in _TTS_UNITS:
+        out = re.sub(pat, rep, out, flags=re.I)
+    for a, b in _TTS_WORDS:
+        out = re.sub(re.escape(a), b, out, flags=re.I)
+    return re.sub(r"\s{2,}", " ", out).strip()
+
+
 def synth(text: str, voice_id: str, path: Path, speed: float = 1.0) -> Path:
     """Tạo 1 file mp3. Tự động lùi về gTTS nếu nhà cung cấp lỗi."""
+    text = normalize_for_tts(text)
     provider, _, vid = voice_id.partition(":")
     try:
         if provider == "edge":
