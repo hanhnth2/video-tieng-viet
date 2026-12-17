@@ -507,8 +507,8 @@ let selChannel = "general";
 const CHANNELS = {
   sport: {voice: "edge:nu-review", bg: "#FFCC00", tc: "#111111", logo: "cung-tap-yoga-tron", speed: 1.25,
           note: "Thể thao: giọng năng động, chữ nền vàng, logo Cùng Tập Yoga góc trên trái, dịch đúng thuật ngữ tập luyện (cơ lõi, giãn cơ, hiệp…)."},
-  wellness: {voice: "edge:hoaimy", bg: "#CC3333", tc: "#111111", logo: "thao-moc-duong-sinh", speed: 1.25,
-          note: "Dưỡng sinh: giọng nữ ấm áp Hoài My, chữ dựng giống kênh Thể thao nhưng khung nền đỏ, logo Thảo Mộc Dưỡng Sinh góc trên trái, dịch đúng tên vị thuốc (kỷ tử, hoàng kỳ, trần bì…)."},
+  wellness: {voice: "edge:hoaimy", bg: "#F4E8D5", tc: "#111111", preset: "white_box", op: 0.9, hookBg: "#CC3333", logo: "thao-moc-duong-sinh", speed: 1.25,
+          note: "Dưỡng sinh: giọng nữ ấm áp Hoài My, chữ dựng giống kênh Thể thao, khung nền màu kem #F4E8D5 (đậm 90%), câu hook nền đỏ, logo Thảo Mộc Dưỡng Sinh góc trên trái, dịch đúng tên vị thuốc (kỷ tử, hoàng kỳ, trần bì…)."},
   food: {voice: "edge:nu-tre", bg: "#F59E0B", tc: "#FFFFFF", logo: "", speed: 1.25,
           note: "Món ngon: giọng tươi vui, chữ nền vàng cam, logo/chữ ký góc trên trái, dịch đúng tên gia vị và mức lửa (dầu hào, lửa nhỏ…)."},
 };
@@ -522,7 +522,11 @@ function applyChannel(ch, full) {
   $("#chNote").textContent = "✓ " + c.note;
   // giọng đọc + kiểu chữ trên hình (2 phần này không tự nhớ khi tải lại trang -> luôn áp dụng)
   if (VOICES.some(v => v.id === c.voice)) { selVoice = c.voice; renderVoices(); }
-  if (PRESETS.some(p => p.id === "mau_capcut")) { selPreset = "mau_capcut"; if (typeof renderPresets === "function") renderPresets(); }
+  const pr = c.preset || "mau_capcut";
+  if (PRESETS.some(p => p.id === pr)) { selPreset = pr; if (typeof renderPresets === "function") renderPresets(); }
+  // độ đậm nền: kênh Dưỡng sinh dùng nền kem hơi trong (90%), kênh khác nền đặc
+  $("#bgop_on").checked = !!c.op; $("#bg_opacity").value = c.op || 1;
+  $("#bgopv").textContent = Math.round((c.op || 1) * 100) + "%";
   bgMode = "color"; $("#bg_color").value = c.bg;
   $("#bgSeg").querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.v === "color"));
   $("#text_color").value = c.tc; document.querySelector('[data-c="text_color"]').checked = true;
@@ -533,7 +537,7 @@ function applyChannel(ch, full) {
   if (c.logo && LOGOS.some(l => l.id === c.logo)) { selLogo = c.logo; $("#logo_enabled").checked = true; renderLogos(); }
   $("#logo_pos").value = "top-left"; logoPreview();
   $("#wm_position").value = "top-left"; $("#wm_effect").value = "static"; wmPreview();
-  $("#hook_bg_mode").value = "color"; $("#hook_bg_color").value = c.bg;
+  $("#hook_bg_mode").value = "color"; $("#hook_bg_color").value = c.hookBg || c.bg;
   $("#hook_tc_on").checked = true; $("#hook_text_color").value = c.tc; hookPreview();
 }
 function channelInit() {
