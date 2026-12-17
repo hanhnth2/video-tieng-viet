@@ -300,6 +300,7 @@ def render_output(job, info, opts, src, dub_wav, end_t, work, log):
     """Vẽ chữ Việt + chữ ký lên video và xuất file result.mp4 (dùng cho cả lần đầu và khi xuất lại)."""
     text_tracks = [t for t in info["tracks"] if not t["wm"] and not t.get("absorbed") and not t.get("skip")
                    and not t.get("erase_only") and str(t.get("vi", "")).strip()]
+    onscreen.mark_subtitles(info)
     for tr in text_tracks:
         tr["sprite"] = onscreen.make_sprite(tr["vi"], tr, info["W"], track_opts(opts, tr.get("style_override")))
     out = job.dir / "result.mp4"

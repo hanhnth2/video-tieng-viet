@@ -683,9 +683,164 @@ def _is_label(tr):
     return bool(tr.get("vertical")) or len(CJK.findall(tr.get("text", ""))) <= 5
 
 
+def _hex(c, a=255):
+    c = (c or "#000000").lstrip("#")
+    return (int(c[0:2], 16), int(c[2:4], 16), int(c[4:6], 16), int(a))
+
+
+def mark_subtitles(info):
+    """Tìm dải phụ đề (nhiều câu ngắn hạn cùng một hàng ở nửa dưới, canh giữa) -> mọi câu ở đó vẽ
+    cùng một vị trí, cùng cỡ chữ, khung to rõ như video dựng tay."""
+    W, H = info["W"], info["H"]
+    dur = max((tr["t1"] for tr in info["tracks"]), default=1.0) or 1.0
+    cand = []
+    for tr in info["tracks"]:
+        tr.pop("sub_cy", None)
+        if tr["wm"] or tr.get("vertical") or tr.get("erase_only") or (tr["t1"] - tr["t0"]) > 0.4 * dur:
+            continue
+        b = tr["ref"]
+        cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+        if cy > 0.5 * H and abs(cx - W / 2) < 0.12 * W:
+            cand.append((cy, tr))
+    best = []
+    for cy, _ in cand:
+        grp = [(c, t) for c, t in cand if abs(c - cy) < 0.035 * H]
+        if len(grp) > len(best):
+            best = grp
+    if len(best) >= 3:
+        y = float(np.median([c for c, _ in best]))
+        for _, tr in best:
+            tr["sub_cy"] = y
+    return info
+
+
+def _card_kind(tr, opts):
+    if tr.get("sub_cy"):
+        return "content"
+    lab = bool(getattr(opts, "label_bg_color", ""))
+    if tr.get("vertical"):
+        return "sec" if lab else "content"
+    if _accent_text(tr):
+        return "title"
+    if lab and len(CJK.findall(tr.get("text", ""))) <= 5:
+        return "title"
+    return "content"
+
+
+def _card_palette(kind, opts):
+    op = opts.bg_opacity if opts.bg_opacity >= 0 else 0.85
+    acc = _hex(opts.accent_color or opts.text_color or "#FFFFFF")
+    if kind == "sec" and getattr(opts, "label_bg_color", ""):
+        lo = opts.label_bg_opacity if opts.label_bg_opacity >= 0 else 0.9
+        tc = _hex(opts.label_text_color or "#111111")
+        return dict(bg=_hex(opts.label_bg_color, lo * 255), main=tc, accent=tc)
+    bg = _hex(opts.bg_color or "#000000", op * 255)
+    main = _hex(opts.text_color or "#FFFFFF")
+    if kind == "title":
+        return dict(bg=bg, main=acc, accent=acc)
+    return dict(bg=bg, main=main, accent=acc)
+
+
+def render_card(lines, size, pal, font_id, minw=0, accent=False):
+    """Khung vuông góc kiểu video dựng tay: lề rộng, giãn dòng 1.36, bóng mờ nhẹ, chữ canh giữa theo nét thật."""
+    from PIL import Image, ImageDraw, ImageFilter
+    from . import textstyle
+    fnt = textstyle.load_font(font_id, max(8, int(size)))
+    widths = [int(fnt.getlength(t)) for t in lines]
+    lhp = int(size * 1.36)
+    padx, pady = int(size * 0.6), int(size * 0.34)
+    bw = max(max(widths) + 2 * padx, int(minw))
+    bh = lhp * len(lines) + 2 * pady
+    im = Image.new("RGBA", (bw + 16, bh + 16), (0, 0, 0, 0))
+    sh = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    ImageDraw.Draw(sh).rectangle((8, 11, bw + 8, bh + 11), fill=(20, 15, 10, 55))
+    im = Image.alpha_composite(im, sh.filter(ImageFilter.GaussianBlur(6)))
+    ImageDraw.Draw(im).rectangle((8, 8, bw + 8, bh + 8), fill=pal["bg"])
+    tl = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    td = ImageDraw.Draw(tl)
+    for i, t in enumerate(lines):
+        td.text((8 + (bw - widths[i]) // 2, 8 + pady + i * lhp), t, font=fnt,
+                fill=pal["accent" if accent else "main"])
+    bb = tl.getbbox()
+    if bb:
+        dx = int(round((8 + bw / 2) - (bb[0] + bb[2]) / 2))
+        dy = int(round((8 + bh / 2) - (bb[1] + bb[3]) / 2))
+        im.alpha_composite(tl.crop(bb), (bb[0] + dx, bb[1] + dy))
+    return im
+
+
+def _balanced(text, fnt, maxw, max_lines):
+    """Chia chữ thành tối đa max_lines dòng, không bao giờ bỏ chữ; 2 dòng thì chia cho đều nhau."""
+    from . import textstyle
+    words = text.split()
+    if max_lines <= 1 or fnt.getlength(text) <= maxw or len(words) < 2:
+        return [text]
+    if max_lines == 2:
+        best = None
+        for i in range(1, len(words)):
+            a, b = " ".join(words[:i]), " ".join(words[i:])
+            w = max(fnt.getlength(a), fnt.getlength(b))
+            if best is None or w < best[0]:
+                best = (w, [a, b])
+        return best[1]
+    w = maxw
+    while True:
+        ls = textstyle.wrap_text(text, fnt, w)
+        if len(ls) <= max_lines:
+            return ls
+        w *= 1.08
+
+
+def card_sprite(text, tr, W, opts):
+    """Khung chữ theo màu kênh, dựng y như skill Việt hoá: chữ dọc -> khung ngang nhỏ 2 dòng,
+    nhãn ngắn -> tiêu đề CHỮ HOA, phụ đề -> khung to cố định một hàng."""
+    from . import textstyle
+    k = min(2.5, max(0.4, float(getattr(opts, "text_size", 1.0) or 1.0)))
+    kind = _card_kind(tr, opts)
+    pal = _card_palette(kind, opts)
+    b = tr["ref"]
+    bw, bh = b[2] - b[0], b[3] - b[1]
+    if kind == "title" and len(CJK.findall(tr.get("text", ""))) <= 5 and not _accent_text(tr):
+        text = text.upper()
+    if tr.get("sub_cy"):
+        size = int(W * 0.06 * k)
+        maxw, nl, minw = W * 0.86, 3, bw * 1.04
+    elif tr.get("vertical"):
+        size = int(min(bw * 0.65, W * 0.048) * k)
+        maxw, nl, minw = 240 * W / 1080 * k, 2, 0
+    else:
+        lh = bh / max(1, tr.get("n", 1))
+        short = len(CJK.findall(tr.get("text", ""))) <= 5
+        size = int(min(lh * (0.6 if short else 0.7), W * 0.075) * k)
+        maxw = min(W * 0.92, max(bw * 1.3, W * 0.42)) * k
+        nl, minw = max(2, tr.get("n", 1) + 1), bw * 1.04
+    size = max(10, size)
+    first = 1 if (tr.get("vertical") or tr.get("sub_cy")) else max(1, tr.get("n", 1))
+
+    def fit(n_lines, floor):
+        s_ = size
+        while True:
+            f_ = textstyle.load_font(opts.font, s_)
+            ls = _balanced(text, f_, maxw - s_ * 1.2, n_lines)
+            if max(f_.getlength(t) for t in ls) <= maxw - s_ * 1.2 or s_ <= size * floor:
+                return s_, ls
+            s_ = max(8, int(s_ * 0.94))
+
+    # giữ đúng số dòng như chữ gốc (chữ nhỏ lại tối đa 60%); không vừa mới cho thêm dòng
+    s, lines = fit(first, 0.6)
+    fnt = textstyle.load_font(opts.font, s)
+    if first < nl and max(fnt.getlength(t) for t in lines) > maxw - s * 1.2 + 1 or (tr.get("vertical") and s < size * 0.8):
+        s, lines = fit(nl, 0.45)
+    img = render_card(lines, s, pal, opts.font, minw=min(minw, W * 0.96), accent=_accent_text(tr) and kind != "sec")
+    arr = np.array(img)
+    return arr[..., [2, 1, 0]].astype(np.float32), arr[..., 3:4].astype(np.float32) / 255.0
+
+
 def make_sprite(text, tr, W, opts):
     """Vẽ chữ Việt theo kiểu chữ + font người dùng chọn (textstyle)."""
     from . import textstyle
+    if opts.text_preset == "mau_capcut" and getattr(opts, "accent_color", ""):
+        return card_sprite(text, tr, W, opts)
     bx = tr["ref"]
     box_w, box_h = bx[2] - bx[0], bx[3] - bx[1]
     if opts.text_preset == "original":
@@ -767,6 +922,15 @@ def make_sprite(text, tr, W, opts):
     img = textstyle.render_text(lines, font, size, st, min_w, min_h)
     arr = np.array(img)
     return arr[..., [2, 1, 0]].astype(np.float32), arr[..., 3:4].astype(np.float32) / 255.0
+
+
+def _scaled(spr, f):
+    if abs(f - 1.0) < 1e-3:
+        return spr
+    bgr, a = spr
+    h, w = a.shape[:2]
+    sz = (max(1, int(w * f)), max(1, int(h * f)))
+    return cv2.resize(bgr, sz, interpolation=cv2.INTER_LINEAR), cv2.resize(a, sz, interpolation=cv2.INTER_LINEAR)[..., None]
 
 
 def _free_spot(frame, spr, cx, cy, placed):
@@ -989,11 +1153,18 @@ def render(video: Path, audio: Path, info, opts, out: Path, log=print, signature
                 draw.sort(key=lambda p: (-p[0].get("score", 0), -p[0]["sprite"][1].size))
                 for tr, bx in draw:
                     cx, cy = (bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2
-                    pos = _free_spot(frame, tr["sprite"], cx, cy, placed)
+                    spr = tr["sprite"]
+                    if tr.get("sub_cy"):
+                        # phụ đề: luôn giữa màn hình, cùng một hàng; bật lên nhẹ khi đổi câu
+                        cx, cy = info["W"] / 2, tr["sub_cy"]
+                        kf = int(round((t - tr["t0"]) * fps))
+                        if 0 <= kf < 6:
+                            spr = _scaled(spr, (0.6, 0.8, 0.95, 1.06, 1.04, 1.0)[kf])
+                    pos = _free_spot(frame, spr, cx, cy, placed)
                     if pos is None:
                         continue   # không còn chỗ trống, sẽ đè lên chữ khác -> bỏ qua
-                    overlay(frame, tr["sprite"], *pos)
-                    placed.append(sprite_rect(frame, tr["sprite"], *pos))
+                    overlay(frame, spr, *pos)
+                    placed.append(sprite_rect(frame, spr, *pos))
                 if signature is not None:
                     signature.draw(frame, t)
                 proc.stdin.write(frame.tobytes())
