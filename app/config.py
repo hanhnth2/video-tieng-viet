@@ -67,7 +67,7 @@ class JobOptions:
     text_scope: str = "overlay"      # overlay = chỉ tiêu đề/phụ đề chèn lên video | all = mọi chữ Trung
     review_text: bool = False        # dừng lại cho người dùng duyệt chữ trước khi xuất
     text_preset: str = "mau_capcut"  # xem textstyle.PRESETS ("original" = giữ màu chữ gốc)
-    font: str = "roboto_cond"        # xem textstyle.FONTS, hoặc "custom:<tên file>"
+    font: str = "anton"              # xem textstyle.FONTS, hoặc "custom:<tên file>"
     text_color: str = ""             # "" = theo kiểu chữ
     bg_color: str = ""
     stroke_color: str = ""
@@ -106,7 +106,7 @@ class JobOptions:
     hook_enabled: bool = False
     hook_text: str = ""
     hook_preset: str = "yellow_box"
-    hook_font: str = "roboto_cond"
+    hook_font: str = "anton"
     hook_bg_mode: str = "preset"     # preset | none | color
     hook_bg_color: str = ""
     hook_text_color: str = ""

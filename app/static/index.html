@@ -438,7 +438,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:4px 16px 28px
 <script>
 const $ = s => document.querySelector(s);
 let textScope = "overlay", quality = "high", bgMode = "preset", fitMode = "fit", TRACKS = [], selMusic = "";
-let PRESETS = [], FONTS = [], selPreset = "mau_capcut", selFont = "roboto_cond", pvTimer = null;
+let PRESETS = [], FONTS = [], selPreset = "mau_capcut", selFont = "anton", pvTimer = null;
 let VOICES = [], selVoice = "edge:hoaimy", gender = "all", currentId = null, timer = null, audio = new Audio();
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -769,7 +769,7 @@ function hookInit() {
   const fill = (id, items) => $(id).innerHTML = items.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join("");
   fill("#hook_preset", PRESETS.filter(p => p.id !== "original").map(p => [p.id, p.name]));
   fill("#hook_font", FONTS.map(f => [f.id, f.name]));
-  if (FONTS.some(f => f.id === "roboto_cond")) $("#hook_font").value = "roboto_cond";
+  if (FONTS.some(f => f.id === "anton")) $("#hook_font").value = "anton";
   try { const s = JSON.parse(localStorage.getItem("hook") || "{}");
     HK_KEYS.forEach(k => { if (s[k] != null && s[k] !== "") $("#"+k).value = s[k]; });
     if (s.hook_bg_color_raw) $("#hook_bg_color").value = s.hook_bg_color_raw;

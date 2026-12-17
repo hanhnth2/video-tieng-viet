@@ -65,10 +65,10 @@ FONTS = {
 PRESETS = {
     # Như video bạn dựng tay: chữ gốc có màu (tiêu đề) -> khung vàng chữ đen viền trắng mảnh;
     # chữ gốc trắng/đen (phụ đề, nhãn) -> khung trắng chữ đen. Màu nền chọn tay chỉ đổi khung "màu nhấn".
-    "mau_capcut": {"name": "Như video mẫu (vàng + trắng)", "fg": "#111111", "bg": "round", "bg_color": "#F5C800",
+    "mau_capcut": {"name": "Như video mẫu (vàng + trắng)", "fg": "#111111", "bg": "rect", "bg_color": "#F5C800",
                    "stroke": ("#FFFFFF", 0.05)},
-    "yellow_box": {"name": "Khung vàng", "fg": "#000000", "bg": "round", "bg_color": "#F4C710"},
-    "white_box": {"name": "Khung trắng", "fg": "#111111", "bg": "round", "bg_color": "#FFFFFF"},
+    "yellow_box": {"name": "Khung vàng", "fg": "#000000", "bg": "rect", "bg_color": "#F4C710"},
+    "white_box": {"name": "Khung trắng", "fg": "#111111", "bg": "rect", "bg_color": "#FFFFFF"},
     "black_box": {"name": "Khung đen mờ", "fg": "#FFFFFF", "bg": "round", "bg_color": "#000000", "bg_alpha": 0.65},
     "red_box": {"name": "Khung đỏ", "fg": "#FFFFFF", "bg": "round", "bg_color": "#FF2D55"},
     "pink_pill": {"name": "Nhãn hồng", "fg": "#FFFFFF", "bg": "pill", "bg_color": "#FF7EB3"},
@@ -212,12 +212,12 @@ def resolve_style(preset, text_color="", bg_color="", stroke_color="", bg_opacit
             st["stroke"] = ("#000000" if 0.299 * r + 0.587 * g + 0.114 * b > 128 else "#FFFFFF", 0.07)
     elif bg_mode == "color":
         if st.get("bg", "none") == "none":
-            st["bg"] = "round"
+            st["bg"] = "rect"
         st["bg_color"] = bg_color or st.get("bg_color", "#000000")
     elif bg_color:
         st["bg_color"] = bg_color
         if st.get("bg", "none") == "none":
-            st["bg"] = "round"
+            st["bg"] = "rect"
     if st.get("bg", "none") != "none" and bg_opacity is not None and bg_opacity >= 0:
         st["bg_alpha"] = max(0.0, min(1.0, bg_opacity))
     return st
@@ -301,7 +301,7 @@ def render_text(lines, font, size, style, min_w=0, min_h=0):
     if bg != "none":
         col = _hex(style.get("bg_color"), (244, 199, 16))
         alpha = int(255 * style.get("bg_alpha", 1.0))
-        r = {"rect": size * 0.12, "round": min(H * 0.28, size * 1.2), "pill": H / 2}[bg] if bg in ("rect", "round", "pill") else 0
+        r = {"rect": 0, "round": min(H * 0.28, size * 1.2), "pill": H / 2}[bg] if bg in ("rect", "round", "pill") else 0
         SS = 4
         m = Image.new("L", (W * SS, H * SS), 0)
         ImageDraw.Draw(m).rounded_rectangle((0, 0, W * SS - 1, H * SS - 1), radius=int(min(r, H / 2, W / 2) * SS), fill=alpha)
