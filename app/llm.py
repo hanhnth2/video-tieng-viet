@@ -35,12 +35,16 @@ def _ask(client, model, prompt, system, effort, max_tokens):
     if system:
         kw["system"] = system
     # tham số effort báo lỗi trên Sonnet 4.5 / Haiku 4.5 và các model cũ hơn
+    extra = {}
     if not model.startswith(("claude-haiku-4", "claude-sonnet-4-5", "claude-3")):
-        kw["output_config"] = {"effort": effort}
+        # gửi qua extra_body: chạy được cả với thư viện anthropic bản cũ (Colab hay cài sẵn bản cũ)
+        extra["output_config"] = {"effort": effort}
     if model.startswith(_FALLBACK_PREFIX):
-        msg = client.beta.messages.create(betas=["server-side-fallback-2026-07-01"], fallbacks="default", **kw)
+        extra["fallbacks"] = "default"
+        msg = client.messages.create(**kw, extra_body=extra,
+                                     extra_headers={"anthropic-beta": "server-side-fallback-2026-07-01"})
     else:
-        msg = client.messages.create(**kw)
+        msg = client.messages.create(**kw, extra_body=extra or None)
     if msg.stop_reason == "refusal":
         raise RuntimeError("Claude từ chối yêu cầu")
     if msg.stop_reason == "max_tokens":

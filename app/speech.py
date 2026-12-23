@@ -329,7 +329,11 @@ def translate(texts, engine="auto", context="", channel="general", types=None, l
                 # lần 2 chỉ gửi câu còn thiếu, kèm cả video làm ngữ cảnh
                 ctx = context if attempt == 0 else (context + "\nNgữ cảnh cả video: "
                                                      + " / ".join(t for _, t in pairs))[:6000]
-                res = translate_claude(todo_items, ctx, channel)
+                res = {}
+                for k in range(0, len(todo_items), 60):   # video dài: chia lô cho câu trả lời không bị cắt
+                    c2 = ctx if len(todo_items) <= 60 else (ctx + "\nNgữ cảnh cả video: "
+                                                            + " / ".join(t for _, t in pairs))[:6000]
+                    res.update(translate_claude(todo_items[k:k + 60], c2, channel))
                 for it in todo_items:
                     v = res.get(it["id"])
                     if v and not CJK.search(v):
