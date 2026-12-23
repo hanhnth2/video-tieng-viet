@@ -401,6 +401,32 @@ Ví dụ đã được duyệt:
 Chỉ trả về JSON: {"tag": "...", "lines": ["...", "..."]}"""
 
 
+_FALLBACK_TAG = {"sport": "BÀI TẬP TẠI NHÀ", "wellness": "MẸO DƯỠNG SINH", "food": "MÓN NGON DỄ LÀM",
+                 "general": "XEM NGAY"}
+
+
+def fallback_hook(info, segs_vi, channel="general"):
+    """Không có Claude: lấy TIÊU ĐỀ đã dịch của video (chữ to nhất xuất hiện sớm, không phải phụ đề/nhãn nhỏ)
+    làm câu hook; không có tiêu đề thì lấy câu thoại đầu tiên. Trả về (tag, text) hoặc None."""
+    import re
+    W = info.get("W") or 1080
+    best = None
+    for tr in info.get("tracks", []):
+        vi = str(tr.get("vi") or "").strip()
+        if (tr.get("wm") or tr.get("skip") or tr.get("erase_only") or tr.get("vertical") or tr.get("sub_cy")
+                or not vi or len(vi) < 8 or len(vi) > 70):
+            continue
+        b = tr["ref"]
+        score = tr.get("line_h", 0) * (1.6 if tr["t0"] < 3.0 else 1.0) * (1.3 if (b[2] - b[0]) > 0.4 * W else 1.0)
+        if best is None or score > best[0]:
+            best = (score, vi)
+    text = best[1] if best else next((v.strip() for v in segs_vi if v and 8 <= len(v.strip()) <= 70), "")
+    text = re.sub(r"\s+", " ", text).strip(" .,;:-–")
+    if not text:
+        return None
+    return _FALLBACK_TAG.get(channel, "XEM NGAY"), text + ("" if text[-1] in "!?" else "!")
+
+
 def auto_hook(texts, channel="general", log=print):
     """(tag, câu hook nhiều dòng) do Claude viết từ chữ trên hình + lời thoại tiếng Việt. Lỗi/không có key -> None."""
     import json

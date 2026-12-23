@@ -114,7 +114,9 @@ _BASE_RULES = """QUY TẮC BẮT BUỘC:
 5. Dùng đúng từ điển thuật ngữ bên dưới, không tự dịch khác.
 6. Tên thương hiệu (nồi, máy, gia vị, mỹ phẩm, cửa hàng...) không dịch từng chữ thành từ vô nghĩa (vd 幸福锅 KHÔNG dịch "nồi hạnh phúc", 莲花 KHÔNG dịch "Liên Hoa"): gọi theo loại sản phẩm ("cái nồi này", "loại gia vị này") hoặc giữ phiên âm Latinh.
 7. Không hứa hẹn chữa bệnh, giảm cân thần tốc, cam kết hiệu quả y tế; nói nhẹ nhàng ("hỗ trợ", "giúp cơ thể dễ chịu hơn").
-8. Không thêm, không bỏ câu; mỗi id trả đúng một bản dịch."""
+8. Không thêm, không bỏ câu; mỗi id trả đúng một bản dịch.
+9. Chữ Trung được máy nhận dạng (đọc chữ trên hình / nghe giọng) nên có thể SAI chữ đồng âm hoặc nét gần giống (vd 柜子 thực ra là 跪姿, 凹陶 là 凹陷): đoán chữ đúng theo ngữ cảnh cả video rồi mới dịch, không dịch theo chữ sai.
+10. Chỉ dịch sang tiếng Việt, không để sót chữ Hán, không thêm phiên âm hay chú thích trong ngoặc."""
 
 # Từ điển thuật ngữ: (mẫu tiếng Trung – có thể là biểu thức chính quy, tiếng Việt)
 CHANNEL_PROMPTS = {

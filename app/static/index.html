@@ -387,7 +387,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:4px 16px 28px
   
       </div>
       <div class="tabpane" data-pane="hook">
-    <label class="switch" style="font-weight:600"><input type="checkbox" id="hook_enabled"> Thêm câu hook mở đầu video</label>
+    <label class="switch" style="font-weight:600"><input type="checkbox" id="hook_enabled" checked> Thêm câu hook mở đầu video</label>
     <div id="hkBox" class="off">
       <div class="wmwrap">
         <div class="phone" id="hkPhone"><img id="hkImg" alt=""><div id="hkClip" class="hkclip"></div></div>
@@ -543,6 +543,7 @@ function applyChannel(ch, full) {
   if (c.logo && LOGOS.some(l => l.id === c.logo)) { selLogo = c.logo; $("#logo_enabled").checked = true; renderLogos(); }
   $("#logo_pos").value = "top-left"; logoPreview();
   $("#wm_position").value = "top-left"; $("#wm_effect").value = "static"; wmPreview();
+  $("#hook_enabled").checked = true; $("#hook_intro").checked = true;
   $("#hook_bg_mode").value = "color"; $("#hook_bg_color").value = c.hookBg || c.bg;
   $("#hook_tc_on").checked = true; $("#hook_text_color").value = c.hookTc || c.tc; hookPreview();
 }
@@ -765,7 +766,7 @@ function hookParams() {
 }
 function hookPreview() {
   const o = hookParams();
-  try { localStorage.setItem("hook", JSON.stringify({...o, hook_bg_color_raw: $("#hook_bg_color").value, hook_tc_raw: $("#hook_text_color").value, hook_tc_on: $("#hook_tc_on").checked})); } catch {}
+  try { localStorage.setItem("hook", JSON.stringify({...o, hook_bg_color_raw: $("#hook_bg_color").value, hook_tc_raw: $("#hook_text_color").value, hook_tc_on: $("#hook_tc_on").checked, hook_on2: o.hook_enabled})); } catch {}
   $("#hkBox").classList.toggle("off", !o.hook_enabled);
   $("#hksv").textContent = Math.round(o.hook_size / 0.075 * 100) + "%"; $("#hksec").textContent = o.hook_seconds;
   const clip = $("#hkClip"), img = $("#hkImg");
@@ -795,10 +796,11 @@ function hookInit() {
   fill("#hook_font", FONTS.map(f => [f.id, f.name]));
   if (FONTS.some(f => f.id === "anton")) $("#hook_font").value = "anton";
   try { const s = JSON.parse(localStorage.getItem("hook") || "{}");
-    HK_KEYS.forEach(k => { if (s[k] != null && s[k] !== "") $("#"+k).value = s[k]; });
+    // câu hook + nhãn là của từng video: không nhớ sang video sau (để trống -> tự viết theo nội dung video mới)
+    HK_KEYS.filter(k => k !== "hook_text" && k !== "hook_tag").forEach(k => { if (s[k] != null && s[k] !== "") $("#"+k).value = s[k]; });
     if (s.hook_bg_color_raw) $("#hook_bg_color").value = s.hook_bg_color_raw;
     if (s.hook_tc_raw) $("#hook_text_color").value = s.hook_tc_raw;
-    $("#hook_tc_on").checked = !!s.hook_tc_on; $("#hook_enabled").checked = !!s.hook_enabled;
+    $("#hook_tc_on").checked = !!s.hook_tc_on; $("#hook_enabled").checked = s.hook_on2 !== false;   // mặc định bật (ảnh bìa có hook)
     if (s.hook_intro === false) $("#hook_intro").checked = false;
     if (s.hook_voice === false) $("#hook_voice").checked = false; } catch {}
   ["hook_enabled","hook_tc_on","hook_intro","hook_voice",...HK_KEYS].forEach(k => { $("#"+k).addEventListener("input", hookPreview); $("#"+k).addEventListener("change", hookPreview); });

@@ -243,7 +243,7 @@ def process(job, opts: JobOptions):
         items = []
         crops = onscreen.save_crops(src, cand, job.dir / "crops")
         for i, tr in enumerate(cand):
-            items.append({"id": i, "zh": tr["text"], "vi": tr["vi"], "kind": tr.get("kind"), "score": tr.get("score"),
+            items.append({"id": i, "zh": tr["text"], "vi": tr.get("vi", ""), "kind": tr.get("kind"), "score": tr.get("score"),
                           "why": tr.get("why", []), "checked": not tr.get("skip"), "crop": crops.get(i),
                           "t0": round(tr["t0"], 1), "t1": round(tr["t1"], 1)})
         decision = ck_load(job, "review.json")
@@ -314,6 +314,7 @@ def render_output(job, info, opts, src, dub_wav, end_t, work, log):
     """Vẽ chữ Việt + chữ ký lên video và xuất file result.mp4 (dùng cho cả lần đầu và khi xuất lại)."""
     text_tracks = [t for t in info["tracks"] if not t["wm"] and not t.get("absorbed") and not t.get("skip")
                    and not t.get("erase_only") and str(t.get("vi", "")).strip()]
+    onscreen.bridge_gaps(info)
     onscreen.mark_subtitles(info)
     for tr in text_tracks:
         tr["sprite"] = onscreen.make_sprite(tr["vi"], tr, info["W"], track_opts(opts, tr.get("style_override")))
@@ -330,6 +331,11 @@ def render_output(job, info, opts, src, dub_wav, end_t, work, log):
         if not ah:
             got = hookvideo.auto_hook([t.get("vi", "") for t in sc_ + tr_], getattr(opts, "channel", "general"),
                                       job.log)
+            if not got:
+                # chưa có API key Claude / Claude lỗi -> lấy tiêu đề video đã dịch làm câu hook
+                got = hookvideo.fallback_hook(info, [t.get("vi", "") for t in tr_], getattr(opts, "channel", "general"))
+                if got:
+                    job.log("  (không có Claude) lấy tiêu đề video làm câu hook")
             if got:
                 ah = {"tag": got[0], "text": got[1]}
                 job.update(auto_hook=ah)
@@ -452,7 +458,7 @@ def rerender(job, decision: dict):
         info["tracks"].append(tr)
         cand.append(tr)
         st["cand"].append(len(info["tracks"]) - 1)
-        label = tr["vi"] or "(chỉ xoá chữ Trung)"
+        label = tr.get("vi") or "(chỉ xoá chữ Trung)"
         job.log(f"  + khung thêm tay {tr['t0']:.1f}s–{tr['t1']:.1f}s: {label}")
     job.update(status="running", step="render", step_label="Xuất lại video với chữ đã chỉnh", progress=70,
                hook_result=None)
@@ -470,4 +476,4 @@ def rerender(job, decision: dict):
         pickle.dump(st, f)
     job.log(f"  ⏱ Xuất lại: {time.time() - t0:.0f} giây")
     job.update(progress=100, screen_items=screen_items(job, cand),
-               screen_texts=[{"zh": t["text"], "vi": t["vi"]} for t in cand if not t.get("skip")])
+               screen_texts=[{"zh": t["text"], "vi": t.get("vi", "")} for t in cand if not t.get("skip") and t.get("vi")])

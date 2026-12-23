@@ -110,7 +110,7 @@ class JobOptions:
     logo_size: float = 0.18          # theo cạnh ngắn của video
     logo_opacity: float = 0.95
     # ---- Câu hook (in lên những giây đầu) ----
-    hook_enabled: bool = False
+    hook_enabled: bool = True        # mặc định: video mở đầu bằng hook (ảnh bìa có câu hook)
     hook_text: str = ""
     hook_preset: str = "yellow_box"
     hook_font: str = "anton"

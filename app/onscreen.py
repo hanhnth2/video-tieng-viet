@@ -688,6 +688,32 @@ def _hex(c, a=255):
     return (int(c[0:2], 16), int(c[2:4], 16), int(c[4:6], 16), int(a))
 
 
+def bridge_gaps(info, max_gap=3.0):
+    """Chữ đứng yên một chỗ (dòng lưu ý li ti, tiêu đề) mà máy đọc lúc được lúc không -> nối liền các
+    đoạn hở để chữ gốc luôn bị xoá, không nhấp nháy (kể cả khung làm ảnh bìa hook)."""
+    def iou(a, b):
+        ix = max(0, min(a[2], b[2]) - max(a[0], b[0]))
+        iy = max(0, min(a[3], b[3]) - max(a[1], b[1]))
+        inter = ix * iy
+        u = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter
+        return inter / u if u > 0 else 0.0
+    trs = sorted([t for t in info.get("tracks", []) if not t["wm"] and not t.get("absorbed")], key=lambda t: t["t0"])
+    n = 0
+    for i, a in enumerate(trs):
+        for b in trs[i + 1:]:
+            gap = b["t0"] - a["t1"]
+            if gap > max_gap:
+                break
+            if gap <= 0 or iou(a["ref"], b["ref"]) < 0.6:
+                continue
+            same = a.get("text") == b.get("text") or (a.get("erase_only") and b.get("erase_only"))
+            if same and bool(a.get("skip")) == bool(b.get("skip")):
+                a["t1"] = b["t0"]   # nối liền tới lần đọc được kế tiếp
+                n += 1
+                break
+    return n
+
+
 def mark_subtitles(info):
     """Tìm dải phụ đề (nhiều câu ngắn hạn cùng một hàng ở nửa dưới, canh giữa) -> mọi câu ở đó vẽ
     cùng một vị trí, cùng cỡ chữ, khung to rõ như video dựng tay."""
