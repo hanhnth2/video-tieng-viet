@@ -83,7 +83,6 @@ class Logo:
 
     def resize(self, k):
         """Thu nhỏ logo (k < 1) để không đè lên chữ của video."""
-        import cv2
         w, h = max(8, int(self.w * k)), max(8, int(self.h * k))
         self.bgr = cv2.resize(self.bgr, (w, h), interpolation=cv2.INTER_AREA)
         self.a = cv2.resize(self.a, (w, h), interpolation=cv2.INTER_AREA)[..., None]

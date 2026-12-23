@@ -303,7 +303,7 @@ def translate_claude(items, context="", channel="general"):
     return out
 
 
-def translate(texts, engine="auto", context="", channel="general", types=None):
+def translate(texts, engine="auto", context="", channel="general", types=None, log=print):
     """Dịch danh sách câu. types[i] = "speech" (lời thoại) | "screen" (chữ trên hình)."""
     if not texts:
         return []
@@ -319,14 +319,25 @@ def translate(texts, engine="auto", context="", channel="general", types=None):
     pairs = list(dict.fromkeys(zip(types, texts)))
     if use_claude and config.ANTHROPIC_API_KEY and any(ck("c", t, typ) not in cache for typ, t in pairs):
         items = [{"id": i, "type": typ, "zh": t} for i, (typ, t) in enumerate(pairs)]
-        try:
-            res = translate_claude(items, context, channel)
-            for i, (typ, t) in enumerate(pairs):
-                if i in res and not CJK.search(res[i]):
-                    cache[ck("c", t, typ)] = res[i]
-            _save_cache(cache)
-        except Exception as e:  # noqa: BLE001
-            print("Claude lỗi, dùng Google Translate:", str(e)[:200])
+        for attempt in range(2):
+            todo_items = [it for it in items if ck("c", it["zh"], it["type"]) not in cache]
+            if not todo_items:
+                break
+            try:
+                # lần 2 chỉ gửi câu còn thiếu, kèm cả video làm ngữ cảnh
+                ctx = context if attempt == 0 else (context + "\nNgữ cảnh cả video: "
+                                                     + " / ".join(t for _, t in pairs))[:6000]
+                res = translate_claude(todo_items, ctx, channel)
+                for it in todo_items:
+                    v = res.get(it["id"])
+                    if v and not CJK.search(v):
+                        cache[ck("c", it["zh"], it["type"])] = v
+                _save_cache(cache)
+            except Exception as e:  # noqa: BLE001
+                log(f"  ⚠ Claude dịch lỗi (lần {attempt + 1}): {str(e)[:160]}")
+        left = sum(1 for typ, t in pairs if ck("c", t, typ) not in cache)
+        if left:
+            log(f"  ⚠ còn {left} câu Claude chưa dịch → dùng Google Dịch cho các câu này (kém tự nhiên hơn)")
     if use_claude:
         miss = [(typ, t) for typ, t in pairs if ck("c", t, typ) not in cache and ck("g", t, "speech") not in cache]
     else:

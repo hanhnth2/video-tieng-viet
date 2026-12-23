@@ -11,12 +11,31 @@ _FALLBACK_PREFIX = ("claude-fable-5", "claude-mythos-5", "claude-opus-5", "claud
 def ask(prompt: str, system: str = "", effort: str = "low", max_tokens: int = 16000) -> str:
     """Gửi 1 câu hỏi, trả về phần chữ Claude trả lời."""
     import anthropic
-    client = anthropic.Anthropic(api_key=config.ANTHROPIC_API_KEY)
-    model = config.CLAUDE_MODEL
+    client = anthropic.Anthropic(api_key=config.ANTHROPIC_API_KEY, max_retries=4, timeout=300)
+    models = list(dict.fromkeys([config.CLAUDE_MODEL] + _BACKUP_MODELS))
+    err = None
+    for model in models:
+        try:
+            return _ask(client, model, prompt, system, effort, max_tokens)
+        except (anthropic.NotFoundError, anthropic.PermissionDeniedError) as e:
+            err = e   # tài khoản không dùng được model này -> thử model kế tiếp
+        except anthropic.BadRequestError as e:
+            if "model" not in str(e).lower():
+                raise
+            err = e
+    raise err
+
+
+# model dự phòng khi model chính không có trong tài khoản (khoá API cũ, gói giới hạn...)
+_BACKUP_MODELS = ["claude-sonnet-4-6", "claude-haiku-4-5"]
+
+
+def _ask(client, model, prompt, system, effort, max_tokens):
     kw = {"model": model, "max_tokens": max_tokens, "messages": [{"role": "user", "content": prompt}]}
     if system:
         kw["system"] = system
-    if not model.startswith("claude-haiku-4"):
+    # tham số effort báo lỗi trên Sonnet 4.5 / Haiku 4.5 và các model cũ hơn
+    if not model.startswith(("claude-haiku-4", "claude-sonnet-4-5", "claude-3")):
         kw["output_config"] = {"effort": effort}
     if model.startswith(_FALLBACK_PREFIX):
         msg = client.beta.messages.create(betas=["server-side-fallback-2026-07-01"], fallbacks="default", **kw)

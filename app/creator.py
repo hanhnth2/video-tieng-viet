@@ -8,14 +8,13 @@ from __future__ import annotations
 
 import json
 import random
-import re
 import shutil
 from pathlib import Path
 
 import httpx
 import numpy as np
 
-from . import captions, config, music, signature, textstyle, voices
+from . import captions, config, music, textstyle, voices
 from .config import JobOptions
 from .utils import mux_exact, probe_duration, run
 

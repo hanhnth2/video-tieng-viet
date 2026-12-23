@@ -188,19 +188,33 @@ def hook_lines(text: str):
     rows = [r.strip() for r in text.replace("\\n", "\n").split("\n") if r.strip()]
     if len(rows) >= 2:
         return rows[:3]
-    words, out, cur = text.split(), [], ""
-    for w in words:
-        if cur and len(cur) + 1 + len(w) > 22:
-            out.append(cur)
-            cur = w
-        else:
-            cur = (cur + " " + w).strip()
-    if cur:
-        out.append(cur)
-    if len(out) > 3:   # quá dài: dồn lại 3 dòng
-        n = len(words)
-        out = [" ".join(words[i * n // 3:(i + 1) * n // 3]) for i in range(3)]
-    return out
+    # ưu tiên ngắt sau dấu câu (? ! . , :) cho mỗi dòng trọn ý
+    import re as _re
+    parts = [p.strip() for p in _re.split(r"(?<=[?!.,:…])\s+", text.strip()) if p.strip()]
+    if 2 <= len(parts) <= 3 and all(len(p) <= 28 for p in parts):
+        return parts
+    if len(parts) >= 2 and len(parts[0]) <= 28:
+        rest = " ".join(parts[1:])
+        if len(rest) <= 24:
+            return [parts[0], rest]
+        w = rest.split()
+        cut = min(range(1, len(w)), key=lambda i: max(len(" ".join(w[:i])), len(" ".join(w[i:]))), default=0)
+        if cut and max(len(" ".join(w[:cut])), len(" ".join(w[cut:]))) <= 26:
+            return [parts[0], " ".join(w[:cut]), " ".join(w[cut:])]
+    words = text.split()
+    if len(text) <= 22 or len(words) < 2:
+        return [text.strip()]
+    n = 2 if len(text) <= 44 else 3
+    # chia đều số chữ mỗi dòng (không để 1–2 chữ lẻ loi ở dòng cuối)
+    best = None
+    import itertools
+    for cuts in itertools.combinations(range(1, len(words)), n - 1):
+        idx = (0,) + cuts + (len(words),)
+        rows = [" ".join(words[idx[i]:idx[i + 1]]) for i in range(n)]
+        score = max(len(r) for r in rows)
+        if best is None or score < best[0]:
+            best = (score, rows)
+    return best[1]
 
 
 def _arr(img):

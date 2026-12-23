@@ -8,7 +8,7 @@ import shutil
 import time
 from pathlib import Path
 
-from . import captions, config, onscreen, signature, speech
+from . import captions, config, onscreen, speech
 from .config import JobOptions
 from .downloader import download
 from .utils import has_audio, mux_exact, probe_duration, run, video_encode_args, write_srt
@@ -22,11 +22,12 @@ def safe_vi(text: str) -> str:
 def _subtitle_lines(info, end_t):
     """Các câu phụ đề chèn trên video (chữ dạng câu, không phải nhãn/tiêu đề ngắn), theo thứ tự thời gian."""
     out = []
+    onscreen.mark_subtitles(info)   # dải phụ đề (cùng một hàng dưới) -> lấy cả câu ngắn như tên động tác
     for tr in sorted(info.get("tracks", []), key=lambda t: t["t0"]):
         if tr["wm"] or tr.get("erase_only") or tr.get("absorbed") or tr.get("kind") == "scene":
             continue
         zh = "".join(speech.CJK.findall(tr["text"]))
-        if len(zh) < 6 or tr["t0"] >= end_t - 0.3:
+        if len(zh) < (2 if tr.get("sub_cy") else 6) or tr["t0"] >= end_t - 0.3:
             continue
         if out and out[-1][2] == tr["text"] and tr["t0"] - out[-1][1] < 0.6:
             out[-1] = (out[-1][0], max(out[-1][1], tr["t1"]), tr["text"])
@@ -56,6 +57,16 @@ def match_subtitles(segs, info, end_t, log):
         if any(sim(t, x[2]) >= 0.4 for x in near):
             matched += 1
     if segs and matched >= 0.3 * len(segs):
+        # lời thoại khớp phụ đề -> đọc theo đúng chữ phụ đề trên hình (Whisper hay nghe nhầm chữ đồng âm),
+        # giọng đọc và phụ đề Việt khớp nhau; đoạn nói không có phụ đề thì giữ lời Whisper
+        def ov(a, b):
+            return min(a[1], b[1]) - max(a[0], b[0])
+        spoken = [x for x in subs if any(ov(x, sg) > 0.25 for sg in segs)]
+        rest = [sg for sg in segs if not any(ov(sg, x) > 0.25 for x in subs)]
+        if len(spoken) >= 2:
+            log(f"  lời thoại khớp phụ đề → đọc theo {len(spoken)} câu phụ đề trên hình (chính xác hơn tai nghe)"
+                + (f", giữ {len(rest)} câu nói không có phụ đề" if rest else ""))
+            return sorted(spoken + rest, key=lambda x: x[0])
         return segs
     if segs:
         log(f"  lời nghe được không khớp phụ đề ({matched}/{len(segs)} câu) → có thể là lời bài hát, "
@@ -214,15 +225,18 @@ def process(job, opts: JobOptions):
     else:
         if opts.channel != "general":
             job.log(f"  dịch theo chủ đề kênh: {speech.CHANNEL_PROMPTS[opts.channel]['name']}")
-        all_vi = speech.translate(all_zh, opts.translator, channel=opts.channel, types=all_types) if all_zh else []
+        all_vi = speech.translate(all_zh, opts.translator, channel=opts.channel, types=all_types,
+                                  log=job.log) if all_zh else []
         all_vi = [safe_vi(v) for v in all_vi]
         ck_save(job, "translate.json", {"zh": all_zh, "vi": all_vi, "channel": opts.channel})
     vi_speech = all_vi[:len(segs)]
     vi_map = dict(zip(screen_texts, all_vi[len(segs):]))
     for zh, vi in list(zip(all_zh, all_vi))[:8]:
         job.log(f"  {zh}  →  {vi}")
+    spoken_vi = {s[2]: v for s, v in zip(segs, vi_speech)}
     for tr in text_tracks:
-        tr["vi"] = vi_map[tr["text"]]
+        # phụ đề trùng câu lồng tiếng -> dùng đúng bản dịch giọng đọc cho chữ và tiếng khớp nhau
+        tr["vi"] = spoken_vi.get(tr["text"]) or vi_map[tr["text"]]
 
     # ---------- duyệt chữ trên hình (tuỳ chọn) ----------
     if review:
