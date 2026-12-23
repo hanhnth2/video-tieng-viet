@@ -138,7 +138,16 @@ def _clean_time(info, end_t):
         t = min(last, end_t * f)
         if not any(tr["t0"] - 0.3 <= t <= tr["t1"] + 0.3 for tr in tracks):
             return t
-    return min(last, end_t * 0.85)
+    # không có lúc nào sạch chữ: chọn lúc vùng chữ phải xoá nhỏ nhất (ảnh bìa ít vết xoá nhất)
+    def dirty(t):
+        a = 0.0
+        for tr in tracks:
+            if tr["t0"] - 0.2 <= t <= tr["t1"] + 0.2 and not tr.get("skip"):
+                b = tr["ref"]
+                a += max(0.0, (b[2] - b[0]) * (b[3] - b[1]))
+        return a
+    cands = [min(last, end_t * k / 100) for k in range(30, 96, 5)]
+    return min(cands, key=lambda t: (round(dirty(t) / 2000), abs(t / max(end_t, 1e-6) - 0.85)))
 
 
 def intro_card(opts, W, H):

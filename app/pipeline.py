@@ -421,7 +421,9 @@ def rerender(job, decision: dict):
     sel = {int(x) for x in decision.get("selected", [])}
     edits = {int(k): str(v).strip() for k, v in (decision.get("edits") or {}).items() if str(v).strip()}
     styles = {int(k): v for k, v in (decision.get("styles") or {}).items() if isinstance(v, dict)}
-    need_tr = [tr for i, tr in enumerate(cand) if i in sel and not tr.get("vi") and i not in edits]
+    erase_ids = {int(x) for x in decision.get("erase_only", [])}
+    need_tr = [tr for i, tr in enumerate(cand)
+               if i in sel and not tr.get("vi") and i not in edits and i not in erase_ids]
     if need_tr:   # dòng trước đây không dịch (chữ trên đồ vật) nay được chọn -> dịch thêm
         vis = speech.translate([t["text"] for t in need_tr], opts.translator, channel=opts.channel,
                                types=["screen"] * len(need_tr))
